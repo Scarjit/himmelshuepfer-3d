@@ -327,10 +327,13 @@ if (!window.THREE) { $('load').textContent = 'Could not load the 3D engine.'; th
 $('load').remove();
 
 // ---------- Renderer & Szene ----------
+THREE.ColorManagement.enabled = false; // Farben unverändert ausgeben, wie in den Welten festgelegt
 const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+const LIGHT = Math.PI; // Three.js teilt Licht durch Pi
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 stage.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -1185,8 +1188,8 @@ function applyWorld(name) {
   weather.visible = !!w.weather; if (w.weather) { weatherMat.color.set(w.weather.col); weatherMat.size = w.weather.size; weatherMat.opacity = w.weather.op; }
   scene.fog.color.set(w.fog); scene.fog.near = w.near; scene.fog.far = w.far;
   sun.material.color.set(w.sun);
-  hemi.color.set(w.hemi[0]); hemi.groundColor.set(w.hemi[1]); hemi.intensity = w.hemi[2];
-  dir.color.set(w.dir[0]); dir.intensity = w.dir[1];
+  hemi.color.set(w.hemi[0]); hemi.groundColor.set(w.hemi[1]); hemi.intensity = w.hemi[2] * LIGHT;
+  dir.color.set(w.dir[0]); dir.intensity = w.dir[1] * LIGHT;
   Object.assign(wallMat, mapsFor(name)); capMat.color.set(w.cap); frameMat.color.set(w.frame);
   blob.material.opacity = w.blob;
   orbMat.color.set(w.orb); orbHalo.color.set(w.orb);
@@ -2021,7 +2024,7 @@ function sim(dt) {
   for (const o of others.values()) if (o.alive && o.g.visible && o.look.trail && dist - o.d > -60 && dist - o.d < 6) trailSparks(o.look.trail, o.x, o.y, dist - o.d);
   if (world === 'hell') {
     lavaMat.uniforms.time.value = t;
-    hemi.intensity = 0.8 + Math.sin(t * 13) * 0.04 + Math.sin(t * 7.3) * 0.05;
+    hemi.intensity = (0.8 + Math.sin(t * 13) * 0.04 + Math.sin(t * 7.3) * 0.05) * LIGHT;
   }
 
   // Zielring auf der nächsten Mauer
@@ -2102,7 +2105,7 @@ function makeTargets() {
   rt = null; if (!quality) return;
   const s = renderer.getDrawingBufferSize(new THREE.Vector2()), o = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
   const T = (k, b) => new THREE.WebGLRenderTarget(Math.max(1, s.x / k | 0), Math.max(1, s.y / k | 0), { ...o, depthBuffer: !!b });
-  rt = { full: renderer.capabilities.isWebGL2 ? new THREE.WebGLMultisampleRenderTarget(Math.max(1, s.x), Math.max(1, s.y), o) : T(1, true), a: T(4), b: T(4), c: T(10), d: T(10) };
+  rt = { full: new THREE.WebGLRenderTarget(Math.max(1, s.x), Math.max(1, s.y), { ...o, samples: 4 }), a: T(4), b: T(4), c: T(10), d: T(10) };
 }
 function blit(mat, src, dst) { mat.uniforms.tex.value = src.texture; fsQuad.material = mat; renderer.setRenderTarget(dst); renderer.render(fsScene, fsCam); }
 function blur(src, tmp, dst) {

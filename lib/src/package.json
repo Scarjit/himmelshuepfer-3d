@@ -1,0 +1,7 @@
+{
+  "name": "himmelshuepfer-3d-three",
+  "private": true,
+  "description": "Bundles the used parts of three.js into lib/three.min.js",
+  "scripts": { "build": "esbuild entry.js --bundle --minify --format=iife --global-name=THREE --target=es2020 --legal-comments=inline --outfile=../three.min.js" },
+  "devDependencies": { "esbuild": "0.28.2", "three": "0.188.0" }
+}

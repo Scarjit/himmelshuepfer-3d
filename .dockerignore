@@ -5,3 +5,4 @@ Dockerfile
 .dockerignore
 server/node_modules
 server/data
+lib/src

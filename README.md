@@ -104,7 +104,7 @@ runs in full screen like an app.
 
 - The game is a single file: HTML, CSS and JavaScript in `index.html`
 - The optional server in `server/` is Node.js with [ws](https://github.com/websockets/ws)
-- 3D graphics with [three.js](https://threejs.org) r128, bundled in `lib/` (MIT license, see `lib/three-LICENSE`)
+- 3D graphics with [three.js](https://threejs.org) r188, bundled in `lib/` (MIT license, see `lib/three-LICENSE`; rebuild with `npm ci && npm run build` in `lib/src`)
 - Sound via the Web Audio API
 - Runs on phones (portrait and landscape) and desktop
 
@@ -149,3 +149,13 @@ kubectl create deployment himmelshuepfer --image=ghcr.io/m4jus/himmelshuepfer-3d
 kubectl set env deployment/himmelshuepfer SERVER=https://game.example.com
 kubectl expose deployment himmelshuepfer --port=80 --target-port=8080
 ```
+
+## Security
+
+- The image contains only Node and the game (no `npm`), runs as a non-root user and
+  works with a read-only root file system; only `/data` needs to be writable.
+- Every build is scanned with Trivy and is not published if it has fixable
+  vulnerabilities. The published image is checked daily and rebuilt with a new version
+  if an update fixes something.
+- The server drops malformed or excessive messages, limits connections, and sends a
+  Content Security Policy.

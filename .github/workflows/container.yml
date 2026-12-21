@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * *' # daily: rebuild only if the published image has new fixable vulnerabilities
 
 permissions:
   contents: write # for the version tag
@@ -14,17 +16,36 @@ concurrency:
   group: container-image
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions: {}
+    outputs:
+      build: ${{ github.event_name != 'schedule' || steps.scan.outcome == 'failure' }}
+    steps:
+      - id: scan
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ghcr.io/${{ github.repository }}:latest
+          scanners: vuln
+          severity: MEDIUM,HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
   build:
+    needs: check
+    if: needs.check.outputs.build == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -34,17 +55,19 @@ jobs:
       - id: version
         run: |
           month=$(date -u +%Y.%m)
-          version=$(git tag --points-at HEAD | grep -E '^[0-9]{4}\.[0-9]{2}\.[0-9]+$' | sort -V | tail -1 || true)
-          if [ -z "$version" ]; then
+          # A security rebuild gets a new number although the commit is the same
+          [ "${{ github.event_name }}" = schedule ] || version=$(git tag --points-at HEAD | grep -E '^[0-9]{4}\.[0-9]{2}\.[0-9]+$' | sort -V | tail -1 || true)
+          if [ -z "${version:-}" ]; then
             last=$(git tag -l "$month.*" | sed "s/^$month\.//" | grep -E '^[0-9]+$' | sort -n | tail -1 || true)
             version="$month.$(( ${last:-0} + 1 ))"
           fi
           echo "version=$version" | tee -a "$GITHUB_OUTPUT"
 
       - name: Build for smoke test
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
+          pull: true
           load: true
           tags: smoke:test
 
@@ -52,6 +75,7 @@ jobs:
         run: |
           docker run -d --name smoke --read-only --cap-drop ALL -p 8080:8080 -e SERVER=http://localhost:8080 smoke:test
           for i in $(seq 1 20); do curl -fs localhost:8080/healthz && break; sleep 0.5; done
+          curl -fsI localhost:8080/ | grep -qi '^content-security-policy:'
           curl -fs localhost:8080/ | grep -q '<meta name="game-server" content="http://localhost:8080">'
           for f in lib/three.min.js manifest.webmanifest icons/icon-192.png icons/icon-512.png; do curl -fs -o /dev/null localhost:8080/$f; done
           docker exec smoke node -e "
@@ -62,19 +86,20 @@ jobs:
           docker exec smoke test -w /data/highscores.txt
           docker rm -f smoke
 
-      # Fixable HIGH/CRITICAL vulnerabilities stop the build before anything is pushed
+      # Fixable vulnerabilities stop the build before anything is pushed
       - name: Vulnerability scan
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: smoke:test
-          scanners: vuln
-          severity: HIGH,CRITICAL
+          scanners: vuln,secret
+          severity: MEDIUM,HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: '1'
 
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
+          pull: true
           platforms: linux/amd64,linux/arm64
           push: true
           tags: |

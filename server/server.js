@@ -23,6 +23,9 @@ const START_COINS = 2, MAX_COINS = 20;
 const COUNTDOWN_MS = 3000;
 const IDLE_MS = 4000;  // wer im Rennen so lange nichts sendet, scheidet aus
 const MAX_PLAYERS = 32;
+const MAX_SOCKETS = 100;         // offene Verbindungen insgesamt
+const JOIN_MS = 10000;           // wer so lange nicht beitritt, fliegt raus
+const MAX_BUFFER = 1 << 20;      // so viel darf sich für eine langsame Verbindung stauen
 const COLORS = ['#ff5a1f', '#5fd8ff', '#ffd23f', '#b07cff', '#5dff7a', '#ff4d9d', '#ffffff', '#ff9a3c'];
 
 // SERVER: öffentliche Adresse, mit der sich die Browser verbinden. Leer = die Adresse, unter der die Seite geöffnet wurde.
@@ -44,6 +47,7 @@ const file = f => fs.readFileSync(path.join(STATIC_DIR, f));
 const lib = f => fs.readFileSync(path.join(STATIC_DIR, 'lib', f));
 // Nur diese Dateien werden ausgeliefert
 const FILES = {
+  __proto__: null,
   '/': [page, 'text/html; charset=utf-8'],
   '/index.html': [page, 'text/html; charset=utf-8'],
   '/lib/three.min.js': [lib('three.min.js'), 'text/javascript; charset=utf-8'],
@@ -53,15 +57,24 @@ const FILES = {
   '/icons/icon-512.png': [file('icons/icon-512.png'), 'image/png'],
   '/healthz': ['ok', 'text/plain']
 };
+// Der Browser führt nur die eigenen Skripte aus, eingebettete nur mit passender Prüfsumme
+const hashes = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => "'sha256-" + crypto.createHash('sha256').update(m[1]).digest('base64') + "'");
+const HEADERS = {
+  'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy': ["default-src 'none'", "script-src 'self' " + hashes.join(' '), "style-src 'unsafe-inline' https://fonts.googleapis.com", 'font-src https://fonts.gstatic.com',
+    "img-src 'self' data: blob:", "connect-src 'self' ws: wss:", "manifest-src 'self'", "base-uri 'none'", "form-action 'none'", "frame-ancestors 'self'"].join('; ')
+};
 const server = http.createServer((req, res) => {
   const f = FILES[(req.url || '/').split('?')[0]];
   if (!f || (req.method !== 'GET' && req.method !== 'HEAD')) { res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not found'); return; }
-  res.writeHead(200, { 'Content-Type': f[1], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+  res.writeHead(200, { 'Content-Type': f[1], ...HEADERS });
   res.end(req.method === 'HEAD' ? undefined : f[0]);
 });
 
-const cleanName = n => String(n || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 16);
-const num = (v, lo, hi) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
+// Eingaben kommen von Fremden: nur Text und Zahlen annehmen, nie Objekte umwandeln
+const cleanName = n => (typeof n === 'string' ? n.slice(0, 200) : '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 16);
+const num = (v, lo, hi) => { v = typeof v === 'number' || typeof v === 'string' ? +v : NaN; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
 
 // ---------- Bestenliste: Textdatei, eine Zeile je Eintrag: Punkte<Tab>Name<Tab>Welt<Tab>Datum ----------
 // Behalten werden der beste Wert pro Name und die Tagesbestwerte der letzten 7 Tage (für „heute“ und „diese Woche“).
@@ -112,12 +125,15 @@ loadScores();
 const players = new Map(); // id -> Spieler
 let nextId = 1, phase = 'wait', until = 0, last = [], lastTeams = null, race = null, raceNo = 0;
 
-const send = (ws, msg) => { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); };
-const broadcast = msg => { const s = JSON.stringify(msg); for (const p of players.values()) if (p.ws.readyState === 1) p.ws.send(s); };
+const sendRaw = (ws, s) => { if (ws.readyState !== 1) return; if (ws.bufferedAmount > MAX_BUFFER) ws.terminate(); else ws.send(s); };
+const send = (ws, msg) => sendRaw(ws, JSON.stringify(msg));
+const broadcast = msg => { const s = JSON.stringify(msg); for (const p of players.values()) sendRaw(p.ws, s); };
+let dirty = false; // Name, Aussehen und Bereitschaft werden gesammelt verschickt, höchstens 10-mal pro Sekunde
 const cleanLook = l => { const o = {}; for (const k of ['skin', 'hat', 'trail']) o[k] = l && typeof l[k] === 'string' && /^[a-z]{1,12}$/.test(l[k]) ? l[k] : ''; return o; };
 const info = p => ({ look: p.look, coins: p.coins, streak: p.streak, team: p.team, id: p.id, name: p.name, color: p.color, ready: p.ready, racing: p.racing, alive: p.alive, score: p.score });
 const anyReady = () => [...players.values()].some(p => p.ready);
 function sendState() {
+  dirty = false;
   const now = Date.now(), list = [...players.values()].map(info), tops = { all: ranking().slice(0, 10), week: ranking(monday()).slice(0, 10), day: ranking(day()).slice(0, 10) };
   // left = null: kein Ende festgelegt (unbegrenztes Rennen oder niemand bereit)
   const left = until === Infinity || (phase === 'wait' && !anyReady()) ? null : Math.max(0, until - now);
@@ -174,6 +190,7 @@ function kill(p) {
 setInterval(() => {
   const now = Date.now(), all = [...players.values()];
   if (!all.length) { phase = 'wait'; last = []; return; }
+  if (dirty) sendState();
   if (phase === 'wait') { if (!anyReady()) until = now + PAUSE_MS; else if (now >= until) startRace(); return; }
   for (const p of all) if (p.alive && now - p.seen > IDLE_MS) kill(p);
   if (now >= until || !all.some(p => p.alive)) { endRace(); return; }
@@ -184,15 +201,21 @@ setInterval(() => {
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 });
 wss.on('connection', ws => {
+  ws.on('error', () => {});
+  if (wss.clients.size > MAX_SOCKETS) { ws.close(1013); setTimeout(() => ws.terminate(), 1000); return; }
   let me = null, budget = 60;
+  const joinTimer = setTimeout(() => { if (!me) ws.terminate(); }, JOIN_MS);
   const refill = setInterval(() => { budget = 60; }, 1000);
   ws.isAlive = true;
   ws.on('pong', () => { ws.isAlive = true; });
-  ws.on('error', () => {});
   ws.on('message', raw => {
-    if (--budget < 0) return;
+    if (--budget < 0) { if (budget < -600) ws.terminate(); return; } // Dauerfeuer
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
-    if (!m) return;
+    if (!m || typeof m !== 'object') return;
+    // Eine fehlerhafte Nachricht trennt nur den Absender, nie den ganzen Server
+    try { handle(m); } catch (e) { console.error('Dropped a client after a bad message: ' + e.message); ws.terminate(); }
+  });
+  function handle(m) {
     if (m.t === 'join' && !me) {
       if (players.size >= MAX_PLAYERS) { send(ws, { t: 'full' }); return; }
       if (!players.size) { phase = 'wait'; last = []; lastTeams = null; until = Date.now() + PAUSE_MS; }
@@ -200,19 +223,19 @@ wss.on('connection', ws => {
       me = { id, ws, name: cleanName(m.name) || 'Bird ' + id, ready: m.ready !== false, look: cleanLook(m.look), streak: 0, team: null, zapAt: 0, emoteAt: 0, coins: START_COINS, coinAt: 0, trollAt: 0, color: COLORS.find(c => !used.includes(c)) || COLORS[id % COLORS.length], racing: false, alive: false, score: 0, diedAt: 0, seen: 0, pos: null };
       players.set(id, me); sendState();
     } else if (!me) return;
-    else if (m.t === 'name') { me.name = cleanName(m.name) || 'Bird ' + me.id; sendState(); }
+    else if (m.t === 'name') { me.name = cleanName(m.name) || 'Bird ' + me.id; dirty = true; }
     else if (m.t === 'ready') {
       const v = !!m.v; if (v === me.ready) return;
       if (v && phase === 'wait' && !anyReady()) until = Date.now() + PAUSE_MS;
-      me.ready = v; sendState();
+      me.ready = v; dirty = true;
     }
-    else if (m.t === 'look') { me.look = cleanLook(m.look); sendState(); }
+    else if (m.t === 'look') { me.look = cleanLook(m.look); dirty = true; }
     else if (m.t === 'emote') {
       const now = Date.now(), i = Math.round(num(m.i, 0, EMOTES - 1)); if (now - me.emoteAt < 1000) return;
       me.emoteAt = now; broadcast({ t: 'emote', id: me.id, name: me.name, i });
     } else if (m.t === 'coin' && phase === 'play' && me.alive) {
       const now = Date.now(); if (now - me.coinAt > 800) { me.coinAt = now; addCoins(me, 1); }
-    } else if (m.t === 'buy' && phase === 'play' && !me.alive && Object.hasOwn(ITEMS, m.k)) {
+    } else if (m.t === 'buy' && phase === 'play' && !me.alive && typeof m.k === 'string' && Object.hasOwn(ITEMS, m.k)) {
       const now = Date.now(), to = players.get(m.id);
       if (!to || !to.alive || now < race.go) return;
       if (me.coins < ITEMS[m.k]) { send(ws, { t: 'nobuy', why: 'Not enough coins' }); return; }
@@ -228,9 +251,9 @@ wss.on('connection', ws => {
       me.seen = Date.now(); me.score = plausible(m.s);
       me.pos = [num(m.x, -10, 10), num(m.y, -5, 20), num(m.d, 0, 1e7)];
     } else if (m.t === 'dead' && phase === 'play' && me.alive) { me.score = plausible(m.s); kill(me); }
-  });
+  }
   ws.on('close', () => {
-    clearInterval(refill);
+    clearInterval(refill); clearTimeout(joinTimer);
     if (me) { players.delete(me.id); if (me.alive) record(me); broadcast({ t: 'left', id: me.id }); sendState(); }
   });
 });
