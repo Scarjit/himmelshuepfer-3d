@@ -51,8 +51,8 @@ In the second window that some walls have:
 - **Shield** (blue): survives one crash into a wall or the ground
 - **Slow-mo** (purple): slows the walls down for 5 seconds
 - **Magnet** (red): pulls embers towards you for 10 seconds
-- **Ink** (black, online only): blots everyone else's view, every flap wipes some off
-- **Gust** (white, online only): blows everyone else sideways
+- **Poop** (white, online only): lands on everyone else's face, every flap wipes some off
+- **Gust** (green, online only): blows everyone else sideways
 
 ## Multiplayer
 
@@ -64,7 +64,7 @@ In the second window that some walls have:
 - **Spectating**: once you are out, or if you join mid-race, you follow the
   others; ‹ and › switch birds. *Just watch* keeps you a spectator.
 - **Tricks for spectators**: spend coins on the bird you are watching. *Jinx*
-  (1 coin) makes its next flap fail, *Ink* (2) covers its view until it has
+  (1 coin) makes its next flap fail, *Poop* (2) lands in its face until it has
   flapped it off, *Meteor* (3) drops on the spot where it is flying, so it can
   dodge. You get coins from discs on the course, from your points when you crash
   (1 + 1 per 5 points) and 1 per race for just watching. They last until you

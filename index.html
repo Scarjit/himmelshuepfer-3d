@@ -41,7 +41,8 @@ header p{margin:0;font-size:15px;opacity:.92}
 @media(max-width:699px){#live{width:140px;font-size:13px}}
 #feed{position:absolute;left:14px;bottom:calc(140px + env(safe-area-inset-bottom));display:grid;gap:4px;justify-items:start;pointer-events:none}
 #feed div{background:rgba(20,8,8,.72);color:#fff;border-radius:999px;padding:2px 12px;font-weight:700;font-size:15px}
-#ink{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(circle at 22% 30%,#0b0612 0 15%,transparent 17%),radial-gradient(circle at 70% 24%,#0b0612 0 12%,transparent 14%),radial-gradient(circle at 48% 62%,#0b0612 0 17%,transparent 19%),radial-gradient(circle at 84% 66%,#0b0612 0 13%,transparent 15%),radial-gradient(circle at 12% 74%,#0b0612 0 12%,transparent 14%)}
+#ink{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .15s}
+#ink svg{width:100%;height:100%;display:block}
 #troll{position:absolute;left:50%;bottom:calc(82px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px}
 #troll button{margin:0;min-height:46px;padding:2px 10px;font-size:15px;line-height:1.1;border-radius:12px;white-space:nowrap;box-shadow:none;background:rgba(20,8,8,.8)}
 #troll button:disabled{opacity:.45;cursor:default}
@@ -237,10 +238,10 @@ html:not(.can-online) .online{display:none!important}
       <p class="tip">The ring on the next wall shows where you will hit it: <b>green</b> = you fit.</p>
       <p class="tip"><b>Perfect</b>: fly through a window close to its center. Several in a row give ×2, ×3 … up to ×5 points and 1 ember each.</p>
       <p class="tip"><b>Embers</b> float between some walls. They buy new birds and trails.</p>
-      <p class="tip"><b>Power-ups</b> sit in the tighter, colored window that some walls have: <b>Shield</b> (blue) survives one crash, <b>Slow-mo</b> (purple) slows the walls down, <b>Magnet</b> (red) attracts embers. Online only: <b>Ink</b> (black) blots the others' view, <b>Gust</b> (white) blows them sideways.</p>
+      <p class="tip"><b>Power-ups</b> sit in the tighter, colored window that some walls have: <b>Shield</b> (blue) survives one crash, <b>Slow-mo</b> (purple) slows the walls down, <b>Magnet</b> (red) attracts embers. Online only: <b>Poop</b> (white) lands on the others' faces, <b>Gust</b> (green) blows them sideways.</p>
       <p class="tip">Later on, some windows <b>move</b>. Watch out for <b>side wind</b> and the <b>dragon</b>'s fireball.</p>
       <p class="tip online"><b>Teams</b>: with 4 or more birds, some races are red against blue. Win two in a row to wear the <b>crown</b>. Emotes: 😀 button or keys 1 to 6.</p>
-      <p class="tip online"><b>Coins</b>: collect the big discs or turn points into coins when you crash. As a spectator you spend them on the bird you watch: <b>Jinx</b> (1) makes its next flap fail, <b>Ink</b> (2) covers its view until it has flapped it off, <b>Meteor</b> (3) drops where it flies right now, so dodge!</p>
+      <p class="tip online"><b>Coins</b>: collect the big discs or turn points into coins when you crash. As a spectator you spend them on the bird you watch: <b>Jinx</b> (1) makes its next flap fail, <b>Poop</b> (2) lands in its face until it has flapped it off, <b>Meteor</b> (3) drops where it flies right now, so dodge!</p>
       <p class="tip online"><b>Online</b>: open the link and you are in. The next race starts by itself and everyone flies the same course. Once you are out you watch the others; ‹ and › switch birds. If you leave the tab, your bird crashes.</p>
       <p class="tip"><b>Ghost</b>: "Challenge" lets you send your run. Your friend then races your ghost bird.</p>
       <p class="tip"><b>Medals</b> per world: bronze at 10, silver at 30, gold at 60 points.</p>
@@ -295,7 +296,7 @@ html:not(.can-online) .online{display:none!important}
   <div id="emo" class="hide"><div id="emoRow" class="hide"></div><button type="button" id="emoBtn" aria-label="Emotes" aria-expanded="false">😀</button></div>
   <div id="troll" class="hide" role="group" aria-label="Tricks on the bird you watch">
     <button type="button" data-buy-item="hex">✨ Jinx · 1 🪙</button>
-    <button type="button" data-buy-item="ink">🦑 Ink · 2 🪙</button>
+    <button type="button" data-buy-item="ink">💩 Poop · 2 🪙</button>
     <button type="button" data-buy-item="meteor">☄️ Meteor · 3 🪙</button>
   </div>
   <div id="watchBar" class="hide">
@@ -837,19 +838,20 @@ const BOOSTS = [
   { id: 'slow', name: 'Slow-mo', color: '#c58cff' },
   { id: 'magnet', name: 'Magnet', color: '#ff4d6d' },
   // Nur online: treffen alle anderen
-  { id: 'ink', name: 'Ink', color: '#4a3a6a' },
-  { id: 'gust', name: 'Gust', color: '#f2f6ff' }
+  { id: 'ink', name: 'Poop', color: '#f1ecd8' },
+  { id: 'gust', name: 'Gust', color: '#9be86a' }
 ];
 const boostMats = BOOSTS.map(b => new THREE.MeshBasicMaterial({ color: b.color }));
 const boostGlow = BOOSTS.map(b => new THREE.MeshBasicMaterial({ color: b.color, transparent: true, opacity: 0.22, depthWrite: false }));
 const glowGeo = new THREE.SphereGeometry(0.95, 16, 12), coneGeo = new THREE.ConeGeometry(0.4, 0.55, 14);
 const shieldGeo = new THREE.IcosahedronGeometry(0.5, 0), magGeo = new THREE.TorusGeometry(0.38, 0.15, 8, 18, Math.PI);
+const poopMat = new THREE.MeshBasicMaterial({ color: '#5b5a2c' });
 function makeBoosts() {
   return BOOSTS.map((b, i) => {
     const g = new THREE.Group(), m = boostMats[i];
     if (b.id === 'shield') g.add(new THREE.Mesh(shieldGeo, m));
     if (b.id === 'magnet') g.add(new THREE.Mesh(magGeo, m));
-    if (b.id === 'ink') for (const [x, y, r] of [[0, -0.1, 0.42], [0.34, 0.26, 0.2], [-0.32, 0.3, 0.15]]) { const q = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), m); q.position.set(x, y, 0); g.add(q); }
+    if (b.id === 'ink') for (const [x, y, r] of [[0, -0.1, 0.42], [0.34, 0.26, 0.2], [-0.32, 0.3, 0.15]]) { const q = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), m); q.position.set(x, y, 0); g.add(q); if (r > 0.4) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), poopMat); d.position.set(0.05, 0, 0.3); g.add(d); } }
     if (b.id === 'gust') for (let k = 0; k < 3; k++) { const q = new THREE.Mesh(new THREE.TorusGeometry(0.2 + k * 0.14, 0.05, 6, 18, 4.4), m); q.rotation.x = Math.PI / 2; q.position.y = k * 0.3 - 0.35; g.add(q); }
     if (b.id === 'slow') {
       const up = new THREE.Mesh(coneGeo, m), dn = new THREE.Mesh(coneGeo, m);
@@ -1284,9 +1286,26 @@ function start() {
   if (isTouch && score === 0 && !start.shown) { start.shown = true; const h = $('hint'); h.classList.remove('gone'); setTimeout(() => h.classList.add('gone'), 3500); }
   flap();
 }
-// Tinte im Gesicht: Jeder Hüpfer wischt ein Stück weg
+// Vogelkacke im Gesicht: Jeder Hüpfer wischt ein Stück weg
+function splat() {
+  const out = [];
+  for (const [cx, cy, r] of [[22, 26, 15], [70, 20, 13], [48, 56, 17], [86, 62, 13], [12, 72, 12]]) {
+    const x = cx + rnd(-4, 4), y = cy + rnd(-4, 4), n = 15, pts = [];
+    for (let i = 0; i < n; i++) { const a = i / n * 6.283, q = r * (i % 2 ? rnd(0.85, 1.3) : rnd(0.66, 0.95)); pts.push([x + Math.cos(a) * q, y + Math.sin(a) * q]); }
+    const mid = (a, b) => ((a[0] + b[0]) / 2).toFixed(1) + ' ' + ((a[1] + b[1]) / 2).toFixed(1);
+    const d = 'M' + mid(pts[n - 1], pts[0]) + pts.map((q, i) => 'Q' + q[0].toFixed(1) + ' ' + q[1].toFixed(1) + ' ' + mid(q, pts[(i + 1) % n])).join('') + 'Z';
+    const drip = (dx, w, l) => `<path d="M${x + dx} ${y}V${y + r + l}" stroke="#f4f1e4" stroke-width="${w}" stroke-linecap="round"/>`;
+    out.push(drip(-r * 0.45, 3.2, rnd(4, 11)), drip(r * 0.3, 4, rnd(8, 18)), `<path d="${d}" fill="#f4f1e4" stroke="#d5d0ba" stroke-width=".7"/>`,
+      // dunkle Krümel und Schlieren, nach unten verlaufend
+      ...Array.from({ length: 13 }, (_, k) => { const a = rnd(0, 6.28), q = r * 0.5 * Math.sqrt(Math.random()), px = x + Math.cos(a) * q, py = y + Math.sin(a) * q * 0.8 + r * 0.12;
+        return `<ellipse cx="${px}" cy="${py}" rx="${r * rnd(0.05, 0.15)}" ry="${r * rnd(0.09, 0.26)}" transform="rotate(${rnd(-35, 35)} ${px} ${py})" fill="${['#6b6a3a', '#4c4a25', '#8b8a5c', '#3a3820'][k % 4]}" opacity=".9"/>`; }),
+      `<path d="M${x} ${y}q${rnd(-2, 2)} ${r * 0.5} ${rnd(-1, 1)} ${r * 0.95}" stroke="#8b8a5c" stroke-width="1.6" stroke-linecap="round" fill="none" opacity=".7"/>`);
+    for (let k = 0; k < 4; k++) { const a = rnd(0, 6.28), q = r * rnd(1.35, 1.7); out.push(`<circle cx="${x + Math.cos(a) * q}" cy="${y + Math.sin(a) * q}" r="${rnd(0.8, 2)}" fill="#f4f1e4"/>`); }
+  }
+  $('ink').innerHTML = `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${out.join('')}</svg>`;
+}
 let ink = 0, jinx = false;
-function setInk(v) { ink = Math.max(0, v); $('ink').style.opacity = ink ? 0.25 + 0.72 * ink : 0; }
+function setInk(v) { if (v >= 1) splat(); ink = Math.max(0, v); $('ink').style.opacity = ink ? 0.25 + 0.72 * ink : 0; }
 function flap() {
   if (state !== 'play') return;
   if (jinx) { jinx = false; pop('Pffft!'); tone(200, 70, 0.25, 'sawtooth', 0.06); return; }
@@ -1503,7 +1522,7 @@ function updateMeteors(dt) {
 }
 function trolled(m) {
   const me = m.id === net.you; if (me && state !== 'play') return;
-  const what = { hex: 'jinxed', ink: 'inked', meteor: 'threw a meteor at' }[m.k];
+  const what = { hex: 'jinxed', ink: 'pooped on', meteor: 'threw a meteor at' }[m.k];
   feed(m.by + ' ' + what + ' ' + (me ? 'you!' : m.to));
   if (m.k === 'meteor') { dropMeteor(m.id); if (me) { pop('Meteor! Dodge!'); tone(1200, 300, 1.4, 'sine', 0.07); } }
   if (me && m.k === 'ink') { setInk(1); tone(400, 120, 0.4, 'square', 0.05); }
@@ -1842,7 +1861,7 @@ function netMsg(m) {
     if (state !== 'play') return;
     if (m.k === 'ink') setInk(1);
     else gust = m.dir * 0.45;
-    feed(m.name + (m.k === 'ink' ? ' inked you!' : ' blew you away!')); tone(400, 120, 0.4, 'square', 0.05);
+    feed(m.name + (m.k === 'ink' ? ' pooped on you!' : ' blew you away!')); tone(400, 120, 0.4, 'square', 0.05);
   } else if (m.t === 'record') { pop('New record: ' + m.name + ' ' + m.s);
   } else if (m.t === 'left') { removeOther(m.id); net.rank.delete(m.id); }
   else if (m.t === 'end') {
