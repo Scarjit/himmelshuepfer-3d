@@ -53,14 +53,18 @@ Boosts float between some walls, starting with the fourth:
 
 ## Multiplayer
 
+- **Live arena**, the default when the game runs from the container image: open
+  the link and you are in. No rooms, no codes. A new race starts automatically
+  a few seconds after the last one ended, and everyone (up to 32 players) flies
+  the same course in a randomly picked world. Highest score wins; ties go to
+  whoever survived longer. Late joiners are in the next race.
 - **Ghost race** (*Gegen Geist*), works everywhere, no server needed: after a
-  run, *Herausfordern* copies a message containing your whole flight. Friends
-  open the link, or paste the message under *Gegen Geist*, and race your ghost
-  on the same course.
-- **Live online** (*Online spielen*), needs the server from the container image:
-  create a room, share the 4-letter code, and up to 8 players fly the same
-  course at the same time. Highest score wins; ties go to whoever survived
-  longer. Late joiners wait for the next race.
+  solo run, *Herausfordern* copies a message containing your whole flight.
+  Friends open the link, or paste the message under *Gegen Geist*, and race your
+  ghost on the same course.
+
+*Allein spielen* leaves the arena for solo play, the daily level and ghost
+races. Without a reachable server the game falls back to solo by itself.
 
 Scores are reported by the players' browsers, so online play is meant for
 friends, not for cheat-proof competition.
@@ -88,15 +92,22 @@ On every push to `main`, GitHub Actions builds an image (amd64 + arm64) and
 pushes it to the GitHub Container Registry:
 
 ```bash
-docker run -d -p 8080:8080 ghcr.io/m4jus/himmelshuepfer-3d:latest
+docker run -d -p 8080:8080 -e SERVER=http://localhost:8080 ghcr.io/m4jus/himmelshuepfer-3d:latest
 ```
 
-The game, including online rooms, is then available at http://localhost:8080.
-The image is based on `node:22-alpine`, runs as a non-root user (UID 1000) and
-listens on port **8080** (override with `PORT`). `/healthz` is the health check.
+Open http://localhost:8080 and you are in the arena.
 
-- Run exactly **one replica**: rooms live in memory. A restart closes them.
+| Variable | Default | Meaning |
+|---|---|---|
+| `SERVER` | the address the page was opened with | Address the players' browsers connect to, e.g. `https://game.example.com`. It must be reachable for the players, and must be `https` if the page is served via `https`. |
+| `PAUSE_SECONDS` | `8` | Pause between two races |
+| `RACE_SECONDS` | `90` | Maximum length of a race |
+| `PORT` | `8080` | Port the server listens on |
+
+- Run exactly **one replica**: the arena lives in memory.
 - A reverse proxy must forward `/ws` as a WebSocket.
+- `/healthz` is the health check. The image is based on `node:22-alpine` and
+  runs as a non-root user (UID 1000).
 
 Without a container: `cd server && npm ci && npm start`.
 
@@ -107,5 +118,6 @@ Kubernetes example:
 
 ```bash
 kubectl create deployment himmelshuepfer --image=ghcr.io/m4jus/himmelshuepfer-3d:latest --port=8080
+kubectl set env deployment/himmelshuepfer SERVER=https://game.example.com
 kubectl expose deployment himmelshuepfer --port=80 --target-port=8080
 ```

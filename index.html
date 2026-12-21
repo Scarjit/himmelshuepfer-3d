@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#e2674a">
 <title>Himmelshüpfer 3D</title>
+<!-- Wird vom Server aus der Umgebungsvariable SERVER gefüllt. Leer = eigene Adresse -->
+<meta name="game-server" content="">
 <meta name="description" content="Himmelshüpfer 3D – ein kleines 3D-Flugspiel im Browser, mit Himmels- und Höllenwelt. Tippen zum Flattern, wischen zum Lenken.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
@@ -76,15 +78,16 @@ input,textarea{user-select:text;-webkit-user-select:text}
 .field{display:block;font-size:15px;margin-top:10px}
 input{width:100%;font:16px "Baloo 2",sans-serif;padding:8px 12px;min-height:44px;border-radius:10px;border:2px solid #b98f74;background:#fff;color:#2b1a12}
 textarea{width:100%;font:15px "Baloo 2",sans-serif;padding:8px;border-radius:10px;border:2px solid #b98f74;background:#fff;color:#2b1a12}
-#onCode{width:120px;text-transform:uppercase;text-align:center;font-weight:800;letter-spacing:.15em;margin-top:12px}
-#onRoom{letter-spacing:.15em}
 .list{list-style:none;margin:8px 0;padding:0;text-align:left}
 .list li{display:flex;align-items:center;gap:10px;padding:4px 8px;font-weight:700}
 .list li.me{background:rgba(255,140,60,.18);border-radius:10px}
 .list i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
 .list span{flex:1;overflow-wrap:anywhere}
 .list small{font-weight:500;opacity:.8;font-size:14px}
-#overCard.net .solo,#overCard:not(.net) .netonly,html:not(.can-online) .online{display:none!important}
+html:not(.can-online) .online{display:none!important}
+#ranking{max-height:236px;overflow-y:auto}
+#arenaTitle{font-size:clamp(21px,6vw,28px);white-space:nowrap}
+#arenaCard .row{row-gap:0}
 #boosts{position:absolute;top:42px;left:calc(16px + env(safe-area-inset-left));display:grid;gap:4px;pointer-events:none;justify-items:start}
 #boosts span{background:rgba(20,8,8,.72);color:#fff;border-radius:999px;padding:1px 10px;font-weight:700;font-size:14px;border:2px solid var(--c)}
 :root.hell{--acc:#ff5a1f}
@@ -129,7 +132,7 @@ textarea{width:100%;font:15px "Baloo 2",sans-serif;padding:8px;border-radius:10p
       <p class="tip" id="modeInfo"></p>
       <button id="go">Los geht's</button>
       <div class="row">
-        <button type="button" class="link online" data-open="onlineCard">Online spielen</button>
+        <button type="button" class="link online" data-arena>Online spielen</button>
         <button type="button" class="link" data-open="ghostCard">Gegen Geist</button>
         <button type="button" class="link" data-open="shopCard">Vogel &amp; Spur</button>
         <button type="button" class="link" data-open="helpCard">So geht's</button>
@@ -143,27 +146,18 @@ textarea{width:100%;font:15px "Baloo 2",sans-serif;padding:8px;border-radius:10p
       <p id="ghostErr" aria-live="polite"></p>
       <div class="row"><button type="button" id="ghostGo">Losfliegen</button><button type="button" class="alt" data-back>Zurück</button></div>
     </div>
-    <div class="card hide" id="onlineCard">
-      <h2>Online spielen</h2>
-      <div id="onOut">
-        <p>Alle im Raum fliegen gleichzeitig dieselbe Strecke. Bis zu 8 Spieler.</p>
-        <label class="field" for="onName">Dein Name</label>
-        <input id="onName" maxlength="16" autocomplete="off">
-        <button type="button" id="onCreate">Raum erstellen</button>
-        <div class="row"><input id="onCode" maxlength="4" placeholder="CODE" aria-label="Raum-Code" autocomplete="off"><button type="button" id="onJoin" class="alt">Beitreten</button></div>
+    <div class="card hide" id="arenaCard">
+      <h2 id="arenaTitle">Verbinde …</h2>
+      <p id="myResult"></p>
+      <ul class="list" id="ranking"></ul>
+      <p class="tip" id="arenaInfo" aria-live="polite"></p>
+      <label class="field" for="onName">Dein Name</label>
+      <input id="onName" maxlength="16" autocomplete="off" placeholder="z. B. Lavaspatz">
+      <div class="row">
+        <button type="button" class="link" id="goSolo">Allein spielen</button>
+        <button type="button" class="link" data-open="shopCard">Vogel &amp; Spur</button>
+        <button type="button" class="link" data-open="helpCard">So geht's</button>
       </div>
-      <div id="onIn" class="hide">
-        <p>Raum-Code für deine Freunde</p>
-        <div class="big" id="onRoom"></div>
-        <ul class="list" id="onPlayers"></ul>
-        <div class="worlds" id="onWorlds" role="group" aria-label="Welt wählen">
-          <button type="button" data-onworld="sky">Himmel</button>
-          <button type="button" data-onworld="hell">Hölle</button>
-        </div>
-        <button type="button" id="onStart">Rennen starten</button>
-      </div>
-      <p id="onStatus" aria-live="polite"></p>
-      <button type="button" class="link" id="onLeave">Zurück</button>
     </div>
     <div class="card hide" id="helpCard">
       <h2>So geht's</h2>
@@ -177,6 +171,7 @@ textarea{width:100%;font:15px "Baloo 2",sans-serif;padding:8px;border-radius:10p
       <p class="tip"><b>Perfekt</b>: Lücke nah an der Mitte treffen. Mehrere hintereinander geben ×2, ×3 … bis ×5 Punkte und je 1 Glut.</p>
       <p class="tip"><b>Glut</b> schwebt zwischen manchen Mauern. Damit kaufst du neue Vögel und Spuren.</p>
       <p class="tip"><b>Boosts</b>: <b>Schild</b> (blau) fängt einen Aufprall ab, <b>Zeitlupe</b> (lila) bremst die Mauern, <b>Magnet</b> (rot) zieht Glut an.</p>
+      <p class="tip online"><b>Online</b>: Wer den Link öffnet, ist dabei. Das nächste Rennen startet von selbst, alle fliegen dieselbe Strecke.</p>
       <p class="tip"><b>Geist</b>: Mit „Herausfordern“ schickst du deinen Lauf. Dein Freund fliegt dann gegen deinen Geist-Vogel.</p>
       <p class="tip"><b>Medaillen</b> pro Welt: Bronze ab 10, Silber ab 30, Gold ab 60 Punkten.</p>
       <p class="tip"><b>Tageslevel</b>: jeden Tag eine feste Strecke, für alle gleich. Teile dein Ergebnis und fordere Freunde heraus.</p>
@@ -194,27 +189,24 @@ textarea{width:100%;font:15px "Baloo 2",sans-serif;padding:8px;border-radius:10p
       <div class="big" id="final">0</div>
       <p id="rec">Bestwert: 0</p>
       <p id="gain"></p>
-      <ul class="list netonly" id="ranking"></ul>
-      <p class="netonly" id="rankInfo" aria-live="polite"></p>
-      <button type="button" class="netonly" id="lobbyBtn">Zum Raum</button>
-      <div class="row solo">
+      <div class="row">
         <button id="again">Nochmal</button>
         <button id="share" class="alt" type="button">Herausfordern</button>
       </div>
-      <label class="field solo" for="shareName">Dein Name für den Geist</label>
-      <input class="solo" id="shareName" maxlength="16" autocomplete="off">
-      <p class="solo" id="shareMsg" aria-live="polite"></p>
-      <textarea id="shareTxt" class="hide solo" rows="3" readonly aria-label="Text zum Teilen"></textarea>
-      <div class="worlds solo" role="group" aria-label="Spielmodus">
+      <label class="field" for="shareName">Dein Name für den Geist</label>
+      <input id="shareName" maxlength="16" autocomplete="off">
+      <p id="shareMsg" aria-live="polite"></p>
+      <textarea id="shareTxt" class="hide" rows="3" readonly aria-label="Text zum Teilen"></textarea>
+      <div class="worlds" role="group" aria-label="Spielmodus">
         <button type="button" data-mode="free">Freies Spiel</button>
         <button type="button" data-mode="daily">Tageslevel</button>
       </div>
-      <div class="worlds solo" role="group" aria-label="Welt wählen">
+      <div class="worlds" role="group" aria-label="Welt wählen">
         <button type="button" data-world="sky">Himmel<span class="medal" data-medal="sky" hidden></span></button>
         <button type="button" data-world="hell">Hölle<span class="medal" data-medal="hell" hidden></span></button>
       </div>
-      <div class="row solo">
-        <button type="button" class="link online" data-open="onlineCard">Online spielen</button>
+      <div class="row">
+        <button type="button" class="link online" data-arena>Online spielen</button>
         <button type="button" class="link" data-open="ghostCard">Gegen Geist</button>
         <button type="button" class="link" data-open="shopCard">Vogel &amp; Spur</button>
       </div>
@@ -236,6 +228,7 @@ const store = {
 };
 // Für den Teilen-Link; leer = Link aus der aktuellen Adresse ableiten
 const SHARE_BASE = '';
+const GAME_SERVER = document.querySelector('meta[name=game-server]').content;
 
 if (!window.THREE) { $('load').textContent = '3D-Engine konnte nicht geladen werden.'; throw new Error('no three'); }
 $('load').remove();
@@ -694,10 +687,10 @@ $('shop').addEventListener('click', e => {
 });
 
 // Karten (Menüs)
-const CARDS = ['startCard', 'helpCard', 'shopCard', 'ghostCard', 'onlineCard', 'overCard'];
+const CARDS = ['startCard', 'helpCard', 'shopCard', 'ghostCard', 'arenaCard', 'overCard'];
 let backTo = 'startCard';
 function showCard(id) { CARDS.forEach(c => $(c).classList.toggle('hide', c !== id)); }
-const menuOpen = () => ['helpCard', 'shopCard', 'ghostCard', 'onlineCard'].some(c => !$(c).classList.contains('hide'));
+const menuOpen = () => ['helpCard', 'shopCard', 'ghostCard', 'arenaCard'].some(c => !$(c).classList.contains('hide'));
 document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', e => {
   e.stopPropagation();
   backTo = CARDS.find(c => !$(c).classList.contains('hide')) || 'startCard';
@@ -806,7 +799,7 @@ function die(why) {
   if (mode === 'online') netSend({ t: 'dead', s: score });
   aim.visible = false;
   if (world === 'hell' && why === 'floor') flameJet(p.x, 0, 12, 0.8);
-  $('overTitle').textContent = world === 'hell' && why === 'floor' ? 'Verbrannt!' : 'Autsch!';
+  $('overTitle').textContent = world === 'hell' && why === 'floor' ? 'Verbrannt!' : why === 'time' ? 'Zeit um!' : 'Autsch!';
   tone(300, 60, 0.5, 'sawtooth', 0.08);
   burst(p.x, p.y, 0, 26, featherMat);
   store.set('hh3d-glut', glut);
@@ -824,14 +817,13 @@ function die(why) {
   renderMedals(); showBest();
   $('final').textContent = score;
   $('rec').textContent = info;
-  $('overCard').classList.toggle('net', mode === 'online');
-  if (mode === 'online') renderRanking();
+  if (mode === 'online') { $('myResult').textContent = $('overTitle').textContent + ' ' + score + (score === 1 ? ' Punkt' : ' Punkte') + ' · ' + info; renderArena(); }
   $('boosts').textContent = '';
-  $('overMode').textContent = ({ daily: 'Tageslevel ' + fmtDay(daySeed), ghost: 'Geist-Rennen', online: 'Online' }[mode] || 'Freies Spiel') + ' · ' + (world === 'hell' ? 'Hölle' : 'Himmel');
+  $('overMode').textContent = ({ daily: 'Tageslevel ' + fmtDay(daySeed), ghost: 'Geist-Rennen' }[mode] || 'Freies Spiel') + ' · ' + (world === 'hell' ? 'Hölle' : 'Himmel');
   $('gain').textContent = '+' + runGlut + ' Glut' + (bestCombo > 1 ? ' · beste Combo ×' + Math.min(bestCombo + 1, 5) : '');
   $('shareMsg').textContent = ''; $('shareTxt').classList.add('hide');
   $('combo').textContent = '';
-  setTimeout(() => { if (state === 'over') { showCard('overCard'); $(mode === 'online' ? 'lobbyBtn' : 'again').focus(); } }, 700);
+  setTimeout(() => { if (state === 'over') { if (mode === 'online') showCard('arenaCard'); else { showCard('overCard'); $('again').focus(); } } }, 700);
 }
 
 // ---------- Eingabe ----------
@@ -839,7 +831,7 @@ $('go').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('again').addEventListener('click', e => { e.stopPropagation(); start(); });
 function shareText() {
   const code = ghostCode();
-  let base = SHARE_BASE;
+  let base = SHARE_BASE || (GAME_SERVER && GAME_SERVER + '/');
   if (!base && window.top === window && /^https?:$/.test(location.protocol)) base = location.origin + location.pathname;
   return (world === 'hell' ? 'Höllenhüpfer 3D' : 'Himmelshüpfer 3D') + (mode === 'daily' ? ' · Tageslevel ' + fmtDay(daySeed) : '') + ': ' + score + ' Punkte'
     + (bestCombo > 1 ? ' (Combo ×' + Math.min(bestCombo + 1, 5) + ')' : '') + '. Flieg gegen meinen Geist! '
@@ -853,6 +845,7 @@ $('share').addEventListener('click', async e => {
   msg.textContent = 'Text markiert – kopieren und verschicken.';
 });
 function action() {
+  initAudio();
   if (menuOpen() || counting) return;
   if (mode === 'online' && state !== 'play') return;
   if (state === 'play') flap();
@@ -1008,30 +1001,35 @@ function ghostFromHash() { const g = parseGhost(location.hash); if (g && state !
 addEventListener('hashchange', ghostFromHash);
 ghostFromHash();
 
-// ---------- Online (nur mit dem Server aus server/) ----------
-const canOnline = !SHARE_BASE && window.top === window && /^https?:$/.test(location.protocol);
+// ---------- Online-Arena (Server aus server/) ----------
+// Seite öffnen = dabei sein. Der Server startet die Rennen nach Zeit.
+const canOnline = !SHARE_BASE && window.top === window && (!!GAME_SERVER || /^https?:$/.test(location.protocol));
 document.documentElement.classList.toggle('can-online', canOnline);
-const net = { ws: null, you: 0, room: null, seed: 0, rank: new Map(), final: null, sendT: 0, run: 0 };
+const net = { ws: null, want: false, ever: false, tries: 0, you: 0, seed: 0, phase: '', until: 0, players: [], rank: new Map(), last: [], sendT: 0, run: 0 };
 const netSend = m => { if (net.ws?.readyState === 1) net.ws.send(JSON.stringify(m)); };
-const onStatus = x => { $('onStatus').textContent = x; };
-function netOpen(first) {
-  if (net.ws?.readyState === 1) { netSend(first); return; }
-  if (net.ws) return;
-  onStatus('Verbinde …');
-  const ws = net.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + location.pathname.replace(/[^/]*$/, '') + 'ws');
-  let opened = false;
-  ws.onopen = () => { opened = true; onStatus(''); ws.send(JSON.stringify(first)); };
+function netConnect() {
+  if (!net.want || net.ws) return;
+  const base = GAME_SERVER || location.origin + location.pathname.replace(/\/[^/]*$/, '');
+  let ws; try { ws = new WebSocket(base.replace(/^http/, 'ws') + '/ws'); } catch (e) { return netLost(); }
+  net.ws = ws;
+  ws.onopen = () => { net.ever = true; net.tries = 0; netSend({ t: 'join', name: myName }); };
   ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (err) { return; } netMsg(m); };
-  ws.onclose = () => {
-    if (net.ws !== ws) return;
-    net.ws = null; netReset();
-    onStatus(opened ? 'Verbindung verloren. Bitte neu beitreten.' : 'Kein Multiplayer-Server erreichbar.');
-  };
+  ws.onclose = () => { if (net.ws === ws) { net.ws = null; netLost(); } };
 }
-function netReset() {
-  net.room = null; net.run++; counting = false;
-  clearOthers(); renderLobby();
-  if (mode === 'online' && state !== 'play') { mode = 'free'; showCard('onlineCard'); renderMode(); }
+function netLost() {
+  net.phase = ''; net.players = []; net.run++; clearOthers();
+  if (counting) { counting = false; showCard('arenaCard'); }
+  if (!net.want) return;
+  // Kein Spielserver da (z. B. einfacher Webspace): still allein weiterspielen
+  if (!net.ever && ++net.tries >= 3) { leaveArena(); $('modeInfo').textContent = 'Kein Online-Server erreichbar. Du spielst allein.'; return; }
+  setTimeout(netConnect, Math.min(8000, 500 * 2 ** net.tries++));
+  renderArena();
+}
+function enterArena() { mode = 'online'; net.want = true; net.ever = false; net.tries = 0; $('myResult').textContent = ''; showBest(); renderArena(); showCard('arenaCard'); netConnect(); }
+function leaveArena() {
+  net.want = false; const ws = net.ws; net.ws = null; ws?.close();
+  net.phase = ''; net.players = []; net.run++; counting = false; clearOthers();
+  mode = 'free'; renderMode(); showCard('startCard');
 }
 function listItem(p, right) {
   const li = document.createElement('li'), dot = document.createElement('i'), n = document.createElement('span'), r = document.createElement('small');
@@ -1039,68 +1037,62 @@ function listItem(p, right) {
   li.classList.toggle('me', p.id === net.you); li.append(dot, n, r);
   return li;
 }
-function renderLobby() {
-  const r = net.room;
-  $('onOut').classList.toggle('hide', !!r); $('onIn').classList.toggle('hide', !r);
-  $('onLeave').textContent = r ? 'Raum verlassen' : 'Zurück';
-  if (!r) return;
-  const host = r.host === net.you;
-  $('onRoom').textContent = r.code;
-  $('onPlayers').replaceChildren(...r.players.map(p => listItem(p, p.id === r.host ? 'Gastgeber' : '')));
-  document.querySelectorAll('[data-onworld]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.onworld === r.world); b.disabled = !host; });
-  $('onStart').classList.toggle('hide', !host || r.state !== 'lobby');
-  onStatus(r.state === 'play' ? 'Es läuft gerade ein Rennen. Beim nächsten bist du dabei.' : host ? '' : 'Der Gastgeber startet das Rennen.');
+function renderArenaTime() {
+  const left = Math.max(0, Math.ceil((net.until - performance.now()) / 1000));
+  $('arenaTitle').textContent = !net.phase ? (net.full ? 'Arena ist voll' : 'Verbinde …') : net.phase === 'wait' ? 'Nächstes Rennen in ' + left : 'Rennen läuft: ' + left + ' s';
 }
-function renderRanking() {
-  const me = net.rank.get(net.you); if (me && state === 'over' && !net.final) { me.score = score; me.alive = false; }
-  const list = net.final || [...net.rank.values()].sort((a, b) => b.score - a.score);
-  $('ranking').replaceChildren(...list.map((p, i) => listItem(p, (net.final ? 'Platz ' + (i + 1) + ' · ' : p.alive ? 'fliegt · ' : '') + p.score)));
-  $('rankInfo').textContent = !net.final ? 'Warte auf die anderen …' : list[0]?.id === net.you ? (list.length > 1 ? 'Du hast gewonnen!' : 'Rennen beendet.') : (list[0]?.name || '') + ' gewinnt!';
+function renderArena() {
+  renderArenaTime();
+  let items;
+  if (net.phase === 'play') items = [...net.rank.values()].sort((a, b) => b.score - a.score).map(p => listItem(p, (p.alive ? 'fliegt · ' : 'raus · ') + p.score));
+  else if (net.last.length) items = net.last.map((p, i) => listItem(p, 'Platz ' + (i + 1) + ' · ' + p.score));
+  else items = net.players.map(p => listItem(p, ''));
+  $('ranking').replaceChildren(...items);
+  const n = net.players.length;
+  $('arenaInfo').textContent = !net.phase ? '' : net.phase === 'play' ? 'Beim nächsten Rennen bist du automatisch dabei.'
+    : (n === 1 ? 'Nur du bist online. Schick deinen Freunden den Link!' : n + ' Spieler online.');
 }
+setInterval(() => { if (!$('arenaCard').classList.contains('hide')) renderArenaTime(); }, 200);
 function netMsg(m) {
-  const o = others.get(m.id), rk = net.rank.get(m.id);
-  if (m.t === 'room') { net.you = m.you; net.room = m; renderLobby(); }
-  else if (m.t === 'error') onStatus(m.msg);
+  if (m.t === 'state') {
+    net.you = m.you; net.phase = m.phase; net.until = performance.now() + m.left; net.players = m.players; net.last = m.last; net.full = false;
+    net.rank = new Map(m.players.filter(p => p.racing).map(p => [p.id, p]));
+    renderArena();
+  } else if (m.t === 'full') { net.full = true; renderArena(); setTimeout(() => netSend({ t: 'join', name: myName }), 5000); }
   else if (m.t === 'start') {
-    mode = 'online'; net.seed = m.seed; net.final = null; net.rank.clear(); clearOthers();
-    applyWorld(m.world); reset(m.seed);
-    for (const p of net.room.players) {
-      net.rank.set(p.id, { ...p, score: 0, alive: true });
-      if (p.id !== net.you) { const b = addOther(p.id, p.name, p.color); b.x = b.tx = (others.size % 2 ? 1 : -1) * Math.ceil(others.size / 2) * 1.6; }
-    }
-    state = 'ready'; counting = true; showCard(''); hud.classList.remove('hide');
+    net.seed = m.seed; clearOthers(); applyWorld(m.world); reset(m.seed);
+    for (const p of net.rank.values()) if (p.id !== net.you) { const b = addOther(p.id, p.name, p.color); b.x = b.tx = (others.size % 2 ? 1 : -1) * Math.ceil(others.size / 2) * 1.2; }
+    state = 'ready'; counting = true; showCard(''); hud.classList.remove('hide'); document.activeElement?.blur?.();
     const run = ++net.run, step = n => {
       if (run !== net.run) return;
       if (n > 0) { pop(String(n)); tone(440, 440, 0.15, 'triangle', 0.09); setTimeout(step, m.delay / 3, n - 1); return; }
       counting = false; pop('Los!'); start();
     };
-    initAudio(); step(3);
-  }
-  else if (m.t === 'pos') { if (o && o.alive) { o.tx = m.x; o.ty = m.y; o.d = m.d; o.s = m.s; } if (rk && rk.score !== m.s) { rk.score = m.s; if (state === 'over') renderRanking(); } }
-  else if (m.t === 'dead') {
-    if (m.id === net.you) { if (state === 'play') die('idle'); return; }
+    step(3);
+  } else if (m.t === 'snap') {
+    for (const [id, x, y, d, s] of m.p) {
+      const o = others.get(id), r = net.rank.get(id);
+      if (o && o.alive) { o.tx = x; o.ty = y; o.d = d; o.s = s; }
+      if (r) r.score = s;
+    }
+    if (state !== 'play') renderArena();
+  } else if (m.t === 'dead') {
+    const o = others.get(m.id), r = net.rank.get(m.id);
     if (o) otherDied(o, m.s);
-    if (rk) { rk.score = m.s; rk.alive = false; }
-    if (state === 'over') renderRanking();
+    if (r) { r.score = m.s; r.alive = false; }
+    if (m.id === net.you && state === 'play') die('idle'); else if (state !== 'play') renderArena();
+  } else if (m.t === 'left') { removeOther(m.id); net.rank.delete(m.id); }
+  else if (m.t === 'end') {
+    net.last = m.results; net.phase = 'wait';
+    if (counting) { net.run++; counting = false; showCard('arenaCard'); }
+    if (state === 'play') die('time');
   }
-  else if (m.t === 'left') { removeOther(m.id); net.rank.delete(m.id); if (state === 'over' && !net.final) renderRanking(); }
-  else if (m.t === 'end') { net.final = m.results; renderRanking(); }
 }
-const joinRoom = () => {
-  const code = $('onCode').value.trim().toUpperCase();
-  if (code.length !== 4) return onStatus('Der Code hat 4 Buchstaben.');
-  netOpen({ t: 'join', code, name: myName });
-};
-$('onCreate').addEventListener('click', () => netOpen({ t: 'create', name: myName, world }));
-$('onJoin').addEventListener('click', joinRoom);
-$('onCode').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(); });
-$('onStart').addEventListener('click', () => netSend({ t: 'start' }));
-document.querySelectorAll('[data-onworld]').forEach(b => b.addEventListener('click', () => netSend({ t: 'world', world: b.dataset.onworld })));
-$('lobbyBtn').addEventListener('click', () => showCard('onlineCard'));
-$('onLeave').addEventListener('click', () => {
-  if (net.room) { netSend({ t: 'leave' }); mode = 'free'; netReset(); onStatus(''); renderMode(); }
-  showCard('startCard');
-});
+$('onName').addEventListener('change', () => netSend({ t: 'name', name: myName }));
+$('onName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+$('goSolo').addEventListener('click', e => { e.stopPropagation(); leaveArena(); });
+document.querySelectorAll('[data-arena]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); enterArena(); }));
+if (canOnline && mode === 'free') enterArena(); // Links zu Tageslevel oder Geist gehen vor
 
 // ---------- Größe ----------
 let camDist = 9.5;
