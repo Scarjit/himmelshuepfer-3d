@@ -30,6 +30,21 @@ Two worlds, selectable on the start and game-over screens:
 - **Sky** (*Himmel*): evening sky, meadows, trees and clouds
 - **Hell** (*Hölle*): a lava floor, obsidian spikes and columns of fire bursting out of the lava
 
+## Progression
+
+- **Perfect combo**: pass a gap close to its center for a *Perfekt*. Perfects in
+  a row multiply the points for each wall (×2, ×3 … up to ×5).
+- **Embers** (*Glut*): float between some walls and are also earned for every
+  perfect. They carry over between runs and buy new birds (phoenix, raven, gold,
+  ghost) and trails (sparks, fire).
+- **Medals** per world: bronze at 10, silver at 30, gold at 60 points.
+- **Daily level** (*Tageslevel*): one fixed course per day, the same for
+  everyone. After a run, *Teilen* copies your result to send to friends. On a
+  web server the text includes a link (`#tag-YYYYMMDD-world`) that opens exactly
+  that course, so friends can also replay past days.
+
+All progress is stored locally in the browser; there is no server.
+
 ## Controls
 
 | | Phone / tablet | Computer |

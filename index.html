@@ -27,7 +27,7 @@ header p{margin:0;font-size:15px;opacity:.92}
 canvas{display:block;width:100%;height:100%}
 #hud{position:absolute;inset:14px 0 auto;text-align:center;pointer-events:none;color:#fff;font-weight:800;font-size:clamp(44px,9vw,72px);line-height:1;text-shadow:0 3px 0 #7a3424,0 6px 14px rgba(0,0,0,.25)}
 #best{position:absolute;top:14px;right:calc(16px + env(safe-area-inset-right));color:#fff;font-weight:700;font-size:16px;text-shadow:0 2px 0 #7a3424;pointer-events:none}
-#panel{position:absolute;inset:0;display:grid;place-items:center;padding:16px;pointer-events:none}
+#panel{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:16px;pointer-events:none}
 .card{pointer-events:auto;background:#fff8ef;color:#2b1a12;border-radius:22px;padding:22px 26px;max-width:380px;width:100%;text-align:center;box-shadow:0 8px 0 #c4502f,0 20px 40px rgba(0,0,0,.25)}
 .card h2{margin:0 0 6px;font-size:32px;line-height:1.05;color:var(--acc)}
 .card p{margin:4px 0;font-size:16px}
@@ -43,6 +43,35 @@ button:focus-visible{outline:3px solid #2b1a12;outline-offset:3px}
 .worlds button{font-size:16px;padding:6px 18px;min-height:44px;margin:0;background:#eedccb;color:#2b1a12;box-shadow:none}
 .worlds button[aria-pressed=true]{background:var(--acc);color:#fff}
 .tip{font-size:14px!important;opacity:.85}
+#panel{overflow-y:auto}
+.card{margin:auto}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.row button{margin-top:12px}
+button.alt{background:#2b1a12;box-shadow:0 5px 0 #000}
+.hell button.alt{background:#ffe8d6;color:#2a0d0a;box-shadow:0 5px 0 #a3300b}
+button.link{background:none;box-shadow:none;color:inherit;font-size:16px;padding:6px 10px;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.hell button.link{background:none;box-shadow:none}
+.medal[hidden]{display:none}
+.medal{display:inline-block;width:12px;height:12px;border-radius:50%;margin-left:6px;vertical-align:-1px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)}
+#glut{position:absolute;top:14px;left:calc(16px + env(safe-area-inset-left));color:#fff;font-weight:700;font-size:16px;text-shadow:0 2px 0 #7a3424;pointer-events:none;display:flex;align-items:center;gap:6px}
+#glut i{width:12px;height:12px;border-radius:50%;background:radial-gradient(#fff6a0,#ff9a1a 60%,#d9480f);box-shadow:0 0 8px #ffb02e}
+#combo{position:absolute;top:calc(14px + clamp(44px,9vw,72px));left:0;right:0;text-align:center;color:#ffe08a;font-weight:800;font-size:22px;text-shadow:0 2px 0 #7a3424;pointer-events:none}
+#pop{position:absolute;left:0;right:0;top:30%;text-align:center;color:#fff;font-weight:800;font-size:clamp(28px,6vw,44px);text-shadow:0 3px 0 #7a3424,0 0 20px rgba(255,200,60,.8);pointer-events:none;opacity:0}
+#pop.on{animation:pop .9s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.1)}70%{opacity:1;transform:scale(1) translateY(-10px)}100%{opacity:0;transform:translateY(-30px)}}
+@media(prefers-reduced-motion:reduce){#pop.on{animation:none;opacity:1}}
+.hell #glut,.hell #combo,.hell #pop{text-shadow:0 3px 0 #5a0d05,0 0 18px rgba(255,90,20,.6)}
+.shop{display:grid;gap:8px;margin:10px 0;text-align:left}
+.shop h3{margin:8px 0 0;font-size:17px}
+.item{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;background:rgba(0,0,0,.06)}
+.hell .item{background:rgba(255,255,255,.06)}
+.item .sw{width:28px;height:28px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 3px rgba(0,0,0,.2)}
+.item b{flex:1}
+.item button{font-size:15px;padding:4px 14px;min-height:40px;margin:0}
+.item button:disabled{opacity:.45;cursor:default}
+.item .on{font-size:14px;font-weight:700;opacity:.8;padding:0 8px}
+#shareTxt{width:100%;font:15px "Baloo 2",sans-serif;margin-top:8px;border-radius:10px;padding:8px}
+#shareMsg{min-height:1.5em;font-size:15px}
 :root.hell{--acc:#ff5a1f}
 .hell header{background:#1c0606;color:#ffe8d6}
 .hell .card{background:#2a0d0a;color:#ffe8d6;box-shadow:0 8px 0 #ff5a1f,0 20px 50px rgba(255,60,0,.35)}
@@ -65,34 +94,71 @@ button:focus-visible{outline:3px solid #2b1a12;outline-offset:3px}
   <div id="load">Lade 3D-Engine …</div>
   <div id="hud" class="hide">0</div>
   <div id="best">Bestwert: 0</div>
+  <div id="glut"><i></i><span id="glutN">0</span></div>
+  <div id="combo"></div>
+  <div id="pop"></div>
   <div id="hint" class="gone">Tippen = flattern · wischen = lenken</div>
   <div id="panel">
     <div class="card" id="startCard">
       <h2>Bereit zum Abheben?</h2>
-      <p>Jede Mauer hat genau eine Lücke. Triff sie – jede Mauer bringt einen Punkt, und es wird schneller und enger.</p>
-      <div class="worlds" role="group" aria-label="Welt wählen">
-        <button type="button" data-world="sky">Himmel</button>
-        <button type="button" data-world="hell">Hölle</button>
+      <p>Jede Mauer hat genau eine Lücke. Triff sie mittig für <b>Perfekt</b>-Combos, sammle <b>Glut</b> zwischen den Mauern und schalte neue Vögel frei.</p>
+      <div class="worlds" role="group" aria-label="Spielmodus">
+        <button type="button" data-mode="free">Freies Spiel</button>
+        <button type="button" data-mode="daily">Tageslevel</button>
       </div>
+      <div class="worlds" role="group" aria-label="Welt wählen">
+        <button type="button" data-world="sky">Himmel<span class="medal" data-medal="sky" hidden></span></button>
+        <button type="button" data-world="hell">Hölle<span class="medal" data-medal="hell" hidden></span></button>
+      </div>
+      <p class="tip" id="modeInfo"></p>
+      <button id="go">Los geht's</button>
+      <div class="row">
+        <button type="button" class="link" data-open="shopCard">Vogel &amp; Spur</button>
+        <button type="button" class="link" data-open="helpCard">So geht's</button>
+      </div>
+    </div>
+    <div class="card hide" id="helpCard">
+      <h2>So geht's</h2>
       <div class="keys">
         <kbd class="tch">Irgendwo tippen</kbd><span class="tch">flattern</span>
         <kbd class="tch">Finger seitlich wischen</kbd><span class="tch">lenken (geht überall, auch mit zweitem Finger)</span>
         <kbd class="desk">Leertaste / Klick</kbd><span class="desk">flattern</span>
         <kbd class="desk">Maus bewegen / ← → / A D</kbd><span class="desk">seitlich lenken</span>
       </div>
-      <p class="tip">Der Ring auf der nächsten Mauer zeigt, wo du landest: <b>grün</b> = du passt durch.</p>
-      <button id="go">Los geht's</button>
+      <p class="tip">Der Ring auf der nächsten Mauer zeigt, wo du durchfliegst: <b>grün</b> = passt.</p>
+      <p class="tip"><b>Perfekt</b>: Lücke nah an der Mitte treffen. Mehrere hintereinander geben ×2, ×3 … bis ×5 Punkte und je 1 Glut.</p>
+      <p class="tip"><b>Glut</b> schwebt zwischen manchen Mauern. Damit kaufst du neue Vögel und Spuren.</p>
+      <p class="tip"><b>Medaillen</b> pro Welt: Bronze ab 10, Silber ab 30, Gold ab 60 Punkten.</p>
+      <p class="tip"><b>Tageslevel</b>: jeden Tag eine feste Strecke, für alle gleich. Teile dein Ergebnis und fordere Freunde heraus.</p>
+      <button type="button" data-back>Zurück</button>
+    </div>
+    <div class="card hide" id="shopCard">
+      <h2>Vogel &amp; Spur</h2>
+      <p>Deine Glut: <b id="shopGlut">0</b></p>
+      <div class="shop" id="shop"></div>
+      <button type="button" data-back>Zurück</button>
     </div>
     <div class="card hide" id="overCard">
       <h2 id="overTitle">Autsch!</h2>
-      <p>Punkte</p>
+      <p id="overMode"></p>
       <div class="big" id="final">0</div>
       <p id="rec">Bestwert: 0</p>
-      <button id="again">Nochmal</button>
-      <div class="worlds" role="group" aria-label="Welt wählen">
-        <button type="button" data-world="sky">Himmel</button>
-        <button type="button" data-world="hell">Hölle</button>
+      <p id="gain"></p>
+      <div class="row">
+        <button id="again">Nochmal</button>
+        <button id="share" class="alt hide" type="button">Teilen</button>
       </div>
+      <p id="shareMsg" aria-live="polite"></p>
+      <textarea id="shareTxt" class="hide" rows="3" readonly></textarea>
+      <div class="worlds" role="group" aria-label="Spielmodus">
+        <button type="button" data-mode="free">Freies Spiel</button>
+        <button type="button" data-mode="daily">Tageslevel</button>
+      </div>
+      <div class="worlds" role="group" aria-label="Welt wählen">
+        <button type="button" data-world="sky">Himmel<span class="medal" data-medal="sky" hidden></span></button>
+        <button type="button" data-world="hell">Hölle<span class="medal" data-medal="hell" hidden></span></button>
+      </div>
+      <div class="row"><button type="button" class="link" data-open="shopCard">Vogel &amp; Spur</button></div>
     </div>
   </div>
 </div>
@@ -102,12 +168,15 @@ button:focus-visible{outline:3px solid #2b1a12;outline-offset:3px}
 const $ = id => document.getElementById(id);
 const stage = $('stage'), hud = $('hud'), bestEl = $('best');
 
-let best = 0;
-try { best = +localStorage.getItem('hh3d-best-v2') || 0; } catch (e) {}
 const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 document.documentElement.classList.add(isTouch ? 'touch' : 'mouse');
-const showBest = () => bestEl.textContent = 'Bestwert: ' + best;
-showBest();
+// Einfacher Speicher mit Fallback, falls localStorage fehlt
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+// Für den Teilen-Link; leer = Link aus der aktuellen Adresse ableiten
+const SHARE_BASE = '';
 
 if (!window.THREE) { $('load').textContent = '3D-Engine konnte nicht geladen werden.'; throw new Error('no three'); }
 $('load').remove();
@@ -282,7 +351,7 @@ const fMat = new THREE.ShaderMaterial({
 });
 const flames = new THREE.Points(fGeo, fMat);
 flames.frustumCulled = false;
-hellWorld.add(flames);
+scene.add(flames);
 let fNext = 0;
 function spark(x, y, z, vx, vy, vz, life, size) {
   const i = fNext; fNext = (fNext + 1) % FN;
@@ -294,7 +363,8 @@ function spark(x, y, z, vx, vy, vz, life, size) {
 const jets = [];
 function flameJet(x, z, power, dur = 0.45) { jets.push({ x, z, power, left: dur }); }
 let flameAcc = 0, emberAcc = 0, jetT = 0;
-function updateFlames(dt, dz) {
+function updateFlames(dt, dz, ambient) {
+  if (ambient) {
   flameAcc += dt * 230;
   while (flameAcc >= 1) {
     flameAcc--;
@@ -321,6 +391,7 @@ function updateFlames(dt, dz) {
     if (Math.random() < 0.75) flameJet((Math.random() < 0.5 ? -1 : 1) * rnd(7.5, 22), rnd(-75, -4), rnd(12, 20), rnd(0.35, 0.7));
     else flameJet(rnd(-5, 5), rnd(-70, -25), rnd(5, 8), 0.3);
   }
+  }
   for (let i = 0; i < FN; i++) {
     if (fAge[i] >= 1) continue;
     fAge[i] = Math.min(1, fAge[i] + dt / fLife[i]);
@@ -338,7 +409,8 @@ const bird = new THREE.Group();
 const bodyMat = new THREE.MeshLambertMaterial({ color: '#1fa3c7', flatShading: true });
 const body = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 1), bodyMat);
 body.scale.set(1, 0.92, 1.1); body.castShadow = true; bird.add(body);
-const belly = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45, 1), new THREE.MeshLambertMaterial({ color: '#fff3d6', flatShading: true }));
+const bellyMat = new THREE.MeshLambertMaterial({ color: '#fff3d6', flatShading: true });
+const belly = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45, 1), bellyMat);
 belly.position.set(0, -0.15, -0.22); bird.add(belly);
 const beak = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.45, 5), new THREE.MeshLambertMaterial({ color: '#ff8a3d', flatShading: true }));
 beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0.02, -0.72); bird.add(beak);
@@ -349,7 +421,8 @@ for (const s of [-1, 1]) {
 }
 const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 5), bodyMat);
 tuft.position.set(0, 0.6, -0.05); tuft.rotation.x = -0.4; bird.add(tuft);
-const tail = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.5, 4), new THREE.MeshLambertMaterial({ color: '#137a96', flatShading: true }));
+const tailMat = new THREE.MeshLambertMaterial({ color: '#137a96', flatShading: true });
+const tail = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.5, 4), tailMat);
 tail.rotation.x = Math.PI / 2 - 0.3; tail.position.set(0, 0.1, 0.7); bird.add(tail);
 const wingMat = new THREE.MeshLambertMaterial({ color: '#137a96', flatShading: true, side: THREE.DoubleSide });
 const wings = [-1, 1].map(s => {
@@ -370,13 +443,23 @@ const capMat = new THREE.MeshLambertMaterial({ color: '#b85a40' });
 const frameMat = new THREE.MeshBasicMaterial({ color: '#fff1a8' });
 const unit = new THREE.BoxGeometry(1, 1, 1);
 const walls = [];
+const orbGeo = new THREE.OctahedronGeometry(0.42, 0);
+const orbMat = new THREE.MeshBasicMaterial({ color: '#ffd23f' });
+const orbHalo = new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.25, depthWrite: false });
+// Zufall: im Tageslevel fest aus dem Datum berechnet, sonst echter Zufall
+let rng = Math.random;
+const wr = (a, b) => a + rng() * (b - a);
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function newWall() {
   const g = new THREE.Group();
   const parts = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(unit, wallMat); m.castShadow = m.receiveShadow = true; g.add(m); return m; });
   const frame = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(unit, frameMat); g.add(m); return m; });
   const cap = new THREE.Mesh(unit, capMat); cap.scale.set(W + 0.6, 0.5, THICK + 0.4); cap.position.y = H + 0.25; g.add(cap);
   scene.add(g);
-  return { g, parts, frame, hx: 0, hy: 0, s: 4, scored: false };
+  const orb = new THREE.Mesh(orbGeo, orbMat);
+  const halo = new THREE.Mesh(orbGeo, orbHalo); halo.scale.setScalar(1.8); orb.add(halo);
+  g.add(orb);
+  return { g, parts, frame, orb, hx: 0, hy: 0, s: 4, scored: false, off: 0 };
 }
 function box(m, x0, x1, y0, y1, z = THICK) {
   m.visible = x1 - x0 > 0.01 && y1 - y0 > 0.01;
@@ -388,9 +471,14 @@ function setupWall(w, z, score) {
   const s = Math.max(2.7, 3.6 - score * 0.04);
   const reach = Math.min(1, 0.5 + score * 0.05);
   w.s = s;
-  w.hx = rnd(-1, 1) * (W / 2 - s / 2 - 0.6) * reach;
-  w.hy = rnd(Math.max(2.4, s / 2 + 0.8), H - s / 2 - 1.2);
-  w.scored = false;
+  w.hx = wr(-1, 1) * (W / 2 - s / 2 - 0.6) * reach;
+  w.hy = wr(Math.max(2.4, s / 2 + 0.8), H - s / 2 - 1.2);
+  w.scored = false; w.off = 0;
+  // Glut zwischen dieser und der vorherigen Mauer (nicht bei den ersten beiden)
+  const hasOrb = score >= 2 && rng() < 0.45;
+  const ox = wr(-1, 1) * (W / 2 - R - 1.2), oy = wr(2.2, H - 2.5);
+  w.orb.visible = hasOrb;
+  w.orb.position.set(ox, oy, GAP / 2);
   w.g.position.z = z;
   const L = -W / 2, Rt = W / 2, a = w.hx - s / 2, b = w.hx + s / 2, c = w.hy - s / 2, d = w.hy + s / 2;
   box(w.parts[0], L, Rt, 0, c);
@@ -430,17 +518,122 @@ function burst(x, y, z, n = 18, col) {
 }
 const featherMat = new THREE.MeshBasicMaterial({ color: '#1fa3c7' });
 
+// ---------- Fortschritt: Glut, Medaillen, Vögel, Spuren, Tageslevel ----------
+const SKINS = [
+  { id: 'blue', name: 'Blauvogel', cost: 0, body: '#1fa3c7', wing: '#137a96', belly: '#fff3d6' },
+  { id: 'phoenix', name: 'Phönix', cost: 25, body: '#ff5a1f', wing: '#ffb02e', belly: '#ffe08a' },
+  { id: 'raven', name: 'Rabe', cost: 50, body: '#26222e', wing: '#5b4685', belly: '#6a6476' },
+  { id: 'gold', name: 'Goldvogel', cost: 100, body: '#f2c230', wing: '#c98a12', belly: '#fff4c0' },
+  { id: 'ghost', name: 'Geistervogel', cost: 150, body: '#dfe8ff', wing: '#9fb4ff', belly: '#ffffff', glow: '#3a4a88' }
+];
+const TRAILS = [
+  { id: 'none', name: 'Keine Spur', cost: 0, sw: 'transparent' },
+  { id: 'sparks', name: 'Funkenspur', cost: 30, sw: 'radial-gradient(#fff6a0,#ff9a1a)' },
+  { id: 'fire', name: 'Feuerschweif', cost: 80, sw: 'radial-gradient(#fff6a0,#ff5a1f 55%,#8a1004)' }
+];
+const MEDALS = [[60, 'Gold', '#ffd23f'], [30, 'Silber', '#cfd6dd'], [10, 'Bronze', '#cd7f32']];
+const medalFor = v => MEDALS.find(m => v >= m[0]);
+
+const bestW = store.get('hh3d-bestw', { sky: 0, hell: 0 });
+const oldBest = store.get('hh3d-best-v2', 0);
+if (oldBest > bestW.hell) bestW.hell = oldBest;
+let glut = store.get('hh3d-glut', 0);
+const owned = store.get('hh3d-owned', ['blue', 'none']);
+let skin = store.get('hh3d-skin', 'blue'), trail = store.get('hh3d-trail', 'none');
+if (!owned.includes(skin)) skin = 'blue';
+if (!owned.includes(trail)) trail = 'none';
+
+const today = (() => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); })();
+const fmtDay = n => { const v = String(n); return v.slice(6, 8) + '.' + v.slice(4, 6) + '.' + v.slice(0, 4); };
+let mode = 'free', daySeed = today;
+const hashM = /^#tag-(\d{8})(?:-(sky|hell))?$/.exec(location.hash);
+if (hashM) { mode = 'daily'; daySeed = +hashM[1]; }
+const dayKey = () => 'hh3d-day-' + daySeed + '-' + world;
+
+function showBest() {
+  bestEl.textContent = mode === 'daily' ? 'Tagesbestwert: ' + store.get(dayKey(), 0) : 'Bestwert: ' + bestW[world];
+  $('glutN').textContent = glut;
+}
+function renderMedals() {
+  document.querySelectorAll('[data-medal]').forEach(el => {
+    const m = medalFor(bestW[el.dataset.medal]);
+    el.hidden = !m;
+    if (m) { el.style.background = m[2]; el.title = m[1]; }
+  });
+}
+function renderMode() {
+  document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+  $('modeInfo').textContent = mode === 'daily'
+    ? 'Tageslevel vom ' + fmtDay(daySeed) + ': für alle die gleiche Strecke. Dein Bestwert heute: ' + store.get(dayKey(), 0)
+    : 'Jede Runde eine neue Strecke. Medaillen pro Welt: Bronze 10, Silber 30, Gold 60.';
+  showBest();
+}
+function applySkin() {
+  const k = SKINS.find(x => x.id === skin) || SKINS[0];
+  bodyMat.color.set(k.body); wingMat.color.set(k.wing); tailMat.color.set(k.wing); bellyMat.color.set(k.belly);
+  featherMat.color.set(k.body);
+  for (const m of [bodyMat, wingMat, tailMat]) m.emissive.set(k.glow || '#000000');
+}
+function renderShop() {
+  $('shopGlut').textContent = glut;
+  const row = (it, kind, sw) => {
+    const sel = kind === 'skin' ? skin === it.id : trail === it.id, have = owned.includes(it.id);
+    const btn = sel ? '<span class="on">Ausgewählt</span>'
+      : have ? `<button type="button" data-pick="${it.id}" data-kind="${kind}">Wählen</button>`
+      : `<button type="button" data-buy="${it.id}" data-kind="${kind}" ${glut < it.cost ? 'disabled' : ''}>${it.cost} Glut</button>`;
+    return `<div class="item"><span class="sw" style="background:${sw}"></span><b>${it.name}</b>${btn}</div>`;
+  };
+  $('shop').innerHTML = '<h3>Vögel</h3>' + SKINS.map(k => row(k, 'skin', `linear-gradient(135deg,${k.body} 55%,${k.wing} 55%)`)).join('')
+    + '<h3>Spuren</h3>' + TRAILS.map(k => row(k, 'trail', k.sw)).join('');
+}
+$('shop').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  e.stopPropagation();
+  const id = b.dataset.pick || b.dataset.buy, kind = b.dataset.kind;
+  const it = (kind === 'skin' ? SKINS : TRAILS).find(x => x.id === id);
+  if (b.dataset.buy) {
+    if (glut < it.cost) return;
+    glut -= it.cost; owned.push(id);
+    store.set('hh3d-glut', glut); store.set('hh3d-owned', owned);
+    tone(660, 1320, 0.25, 'triangle', 0.08);
+  }
+  if (kind === 'skin') { skin = id; store.set('hh3d-skin', id); applySkin(); }
+  else { trail = id; store.set('hh3d-trail', id); }
+  renderShop(); showBest();
+});
+
+// Karten (Menüs)
+const CARDS = ['startCard', 'helpCard', 'shopCard', 'overCard'];
+let backTo = 'startCard';
+function showCard(id) { CARDS.forEach(c => $(c).classList.toggle('hide', c !== id)); }
+const menuOpen = () => !$('helpCard').classList.contains('hide') || !$('shopCard').classList.contains('hide');
+document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', e => {
+  e.stopPropagation();
+  backTo = CARDS.find(c => !$(c).classList.contains('hide')) || 'startCard';
+  if (b.dataset.open === 'shopCard') renderShop();
+  showCard(b.dataset.open);
+}));
+document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); showCard(backTo); }));
+document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); mode = b.dataset.mode; if (mode === 'daily' && !hashM) daySeed = today; renderMode(); }));
+
+// Popup-Text (Perfekt!, Medaille …)
+function pop(text) {
+  const el = $('pop'); el.textContent = text;
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+}
+
 // ---------- Welten ----------
 const WORLDS = {
   sky: { title: 'Himmelshüpfer 3D', sub: 'Flattern, lenken, durch die Mauerlücken fliegen.', meta: '#e2674a',
     top: '#3f6fd1', mid: '#f59a7a', bot: '#ffc58f', fog: '#ffc58f', near: 40, far: 130, sun: '#fff1c4',
-    hemi: ['#ffe7cf', '#6b8f4e', 0.75], dir: ['#fff0dc', 0.9], wall: '#d9775b', cap: '#b85a40', frame: '#fff1a8', blob: 0.2 },
+    hemi: ['#ffe7cf', '#6b8f4e', 0.75], dir: ['#fff0dc', 0.9], wall: '#d9775b', cap: '#b85a40', frame: '#fff1a8', blob: 0.2, orb: '#ffd23f' },
   hell: { title: 'Höllenhüpfer 3D', sub: 'Über der Lava, durch die Glut – triff genau die Lücke.', meta: '#1c0606',
     top: '#0b0105', mid: '#4a0a0a', bot: '#ff5a1f', fog: '#3a0905', near: 30, far: 125, sun: '#ff3b1f',
-    hemi: ['#ff9a6a', '#ff3a00', 0.85], dir: ['#ff7a4a', 0.55], wall: '#4a2420', cap: '#1c0d0c', frame: '#ffb02e', blob: 0 }
+    hemi: ['#ff9a6a', '#ff3a00', 0.85], dir: ['#ff7a4a', 0.55], wall: '#4a2420', cap: '#1c0d0c', frame: '#ffb02e', blob: 0, orb: '#ffef5a' }
 };
 let world = 'hell';
 try { world = localStorage.getItem('hh3d-world') || 'hell'; } catch (e) {}
+if (hashM && hashM[2]) world = hashM[2];
 if (!WORLDS[world]) world = 'hell';
 function applyWorld(name) {
   world = name;
@@ -456,11 +649,14 @@ function applyWorld(name) {
   dir.color.set(w.dir[0]); dir.intensity = w.dir[1];
   wallMat.color.set(w.wall); capMat.color.set(w.cap); frameMat.color.set(w.frame);
   blob.material.opacity = w.blob;
+  orbMat.color.set(w.orb); orbHalo.color.set(w.orb);
+  if (typeof bestW !== 'undefined') renderMode();
   skyWorld.visible = name === 'sky'; hellWorld.visible = name === 'hell';
   document.querySelectorAll('[data-world]').forEach(b => b.setAttribute('aria-pressed', b.dataset.world === name));
 }
 document.querySelectorAll('[data-world]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); applyWorld(b.dataset.world); }));
 applyWorld(world);
+applySkin(); renderMedals(); renderMode();
 
 // ---------- Ton ----------
 let ac = null;
@@ -476,12 +672,14 @@ function initAudio() {
 }
 
 // ---------- Spielzustand ----------
-let state = 'ready', score = 0, speed = 13, t = 0, overT = 0, cause = '';
+let state = 'ready', score = 0, passed = 0, combo = 0, bestCombo = 0, runGlut = 0, speed = 13, t = 0, overT = 0, cause = '';
 const p = { x: 0, y: 6, vy: 0, vx: 0, xT: 0 };
 const keys = { l: false, r: false };
 
 function reset() {
-  score = 0; speed = 13;
+  score = 0; passed = 0; combo = 0; bestCombo = 0; runGlut = 0; speed = 13;
+  rng = mode === 'daily' ? mulberry32(daySeed * 3 + (world === 'hell' ? 1 : 0)) : Math.random;
+  $('combo').textContent = '';
   Object.assign(p, { x: 0, y: 6, vy: 0, vx: 0, xT: 0 });
   walls.forEach((w, i) => setupWall(w, FIRST - i * GAP, i));
   sparks.forEach(s => scene.remove(s)); sparks.length = 0;
@@ -494,7 +692,7 @@ function start() {
   initAudio();
   reset();
   state = 'play';
-  $('startCard').classList.add('hide'); $('overCard').classList.add('hide');
+  showCard('');
   hud.classList.remove('hide');
   if (isTouch && score === 0 && !start.shown) { start.shown = true; const h = $('hint'); h.classList.remove('gone'); setTimeout(() => h.classList.add('gone'), 3500); }
   flap();
@@ -512,23 +710,54 @@ function die(why) {
   $('overTitle').textContent = world === 'hell' && why === 'floor' ? 'Verbrannt!' : 'Autsch!';
   tone(300, 60, 0.5, 'sawtooth', 0.08);
   burst(p.x, p.y, 0, 26, featherMat);
-  if (score > best) { best = score; try { localStorage.setItem('hh3d-best-v2', best); } catch (e) {} showBest(); }
+  store.set('hh3d-glut', glut);
+  const prev = bestW[world];
+  let rec;
+  if (mode === 'daily') {
+    const db = store.get(dayKey(), 0);
+    if (score > db) store.set(dayKey(), score);
+    rec = score > db && score > 0 ? 'Neuer Tagesbestwert!' : 'Tagesbestwert: ' + Math.max(db, score);
+  } else rec = score > prev && score > 0 ? 'Neuer Bestwert!' : 'Bestwert: ' + prev;
+  if (score > prev) { bestW[world] = score; store.set('hh3d-bestw', bestW); }
+  const mOld = medalFor(prev), mNew = medalFor(bestW[world]);
+  if (mNew && mNew !== mOld) rec += ' · Neue Medaille: ' + mNew[1] + '!';
+  renderMedals(); showBest();
   $('final').textContent = score;
-  $('rec').textContent = score >= best && score > 0 ? 'Neuer Bestwert!' : 'Bestwert: ' + best;
-  setTimeout(() => { if (state === 'over') { $('overCard').classList.remove('hide'); $('again').focus(); } }, 700);
+  $('rec').textContent = rec;
+  $('overMode').textContent = (mode === 'daily' ? 'Tageslevel ' + fmtDay(daySeed) : 'Freies Spiel') + ' · ' + (world === 'hell' ? 'Hölle' : 'Himmel');
+  $('gain').textContent = '+' + runGlut + ' Glut' + (bestCombo > 1 ? ' · beste Combo ×' + Math.min(bestCombo + 1, 5) : '');
+  $('share').classList.toggle('hide', mode !== 'daily');
+  $('shareMsg').textContent = ''; $('shareTxt').classList.add('hide');
+  $('combo').textContent = '';
+  setTimeout(() => { if (state === 'over') { showCard('overCard'); $('again').focus(); } }, 700);
 }
 
 // ---------- Eingabe ----------
 $('go').addEventListener('click', e => { e.stopPropagation(); start(); });
 $('again').addEventListener('click', e => { e.stopPropagation(); start(); });
+function shareText() {
+  const tag = 'tag-' + daySeed + '-' + world;
+  let url = SHARE_BASE ? SHARE_BASE + '#' + tag : '';
+  if (!url && window.top === window && /^https?:$/.test(location.protocol)) url = location.origin + location.pathname + '#' + tag;
+  return (world === 'hell' ? 'Höllenhüpfer 3D' : 'Himmelshüpfer 3D') + ' · Tageslevel ' + fmtDay(daySeed) + ': ' + score + ' Punkte'
+    + (bestCombo > 1 ? ' (Combo ×' + Math.min(bestCombo + 1, 5) + ')' : '') + '. Schlägst du das?' + (url ? ' ' + url : '');
+}
+$('share').addEventListener('click', async e => {
+  e.stopPropagation();
+  const text = shareText(), msg = $('shareMsg');
+  try { await navigator.clipboard.writeText(text); msg.textContent = 'Kopiert – jetzt einfach einfügen und verschicken.'; return; } catch (err) {}
+  const ta = $('shareTxt'); ta.value = text; ta.classList.remove('hide'); ta.focus(); ta.select();
+  msg.textContent = 'Text markiert – kopieren und verschicken.';
+});
 function action() {
+  if (menuOpen()) return;
   if (state === 'play') flap();
   else if (state === 'ready') start();
   else if (state === 'over' && overT > 0.7) start();
 }
 addEventListener('keydown', e => {
   if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
-    if (document.activeElement?.tagName === 'BUTTON' && state !== 'play') return;
+    if (/BUTTON|TEXTAREA/.test(document.activeElement?.tagName) && state !== 'play') return;
     e.preventDefault(); if (!e.repeat) action();
   }
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') { keys.l = true; e.preventDefault(); }
@@ -624,15 +853,34 @@ function loop(now) {
         const inX = Math.abs(p.x - w.hx) < w.s / 2 - R * 0.75;
         const inY = Math.abs(p.y - w.hy) < w.s / 2 - R * 0.75;
         if (!(inX && inY)) die('wall');
+        w.off = Math.max(w.off, Math.max(Math.abs(p.x - w.hx), Math.abs(p.y - w.hy)) / (w.s / 2 - HIT));
       }
       if (!w.scored && z > THICK / 2 + R) {
-        w.scored = true; score++; hud.textContent = score;
-        speed = Math.min(22, 13 + score * 0.25);
-        tone(880, 1320, 0.15, 'square', 0.05);
-        burst(w.hx, w.hy, z, 14);
+        w.scored = true; passed++;
+        const perfect = w.off < 0.5;
+        if (perfect) { combo++; bestCombo = Math.max(bestCombo, combo); runGlut++; glut++; } else combo = 0;
+        const pts = perfect ? 1 + Math.min(combo, 4) : 1;
+        score += pts; hud.textContent = score;
+        $('combo').textContent = combo > 1 ? 'Combo ×' + Math.min(combo + 1, 5) : '';
+        if (perfect) pop(combo > 1 ? 'Perfekt! +' + pts : 'Perfekt!');
+        $('glutN').textContent = glut;
+        speed = Math.min(22, 13 + passed * 0.25);
+        if (perfect) tone(990, 1760, 0.18, 'triangle', 0.07); else tone(880, 1320, 0.15, 'square', 0.05);
+        burst(w.hx, w.hy, z, perfect ? 28 : 14);
       }
     }
-    if (z > 14) { setupWall(w, farZ - GAP, score + 5); farZ = w.g.position.z; }
+    // Glut einsammeln
+    if (state === 'play' && w.orb.visible) {
+      const oz = z + GAP / 2;
+      if (Math.abs(oz) < 0.9 && Math.hypot(p.x - w.orb.position.x, p.y - w.orb.position.y) < 1.15) {
+        w.orb.visible = false; glut++; runGlut++;
+        $('glutN').textContent = glut;
+        tone(1200, 1800, 0.12, 'sine', 0.08);
+        burst(w.orb.position.x, w.orb.position.y, oz, 12);
+      }
+    }
+    if (w.orb.visible) { w.orb.rotation.y += dt * 2.5; w.orb.position.y += Math.sin(t * 3 + w.hx) * 0.005; }
+    if (z > 14) { setupWall(w, farZ - GAP, passed + 5); farZ = w.g.position.z; }
   }
   if (state !== 'over') {
     for (const o of deco) { o.position.z += dz; if (o.position.z > 25) placeDeco(o, rnd(-170, -150)); }
@@ -640,8 +888,13 @@ function loop(now) {
     for (const o of spikes) { o.position.z += dz; if (o.position.z > 25) placeDeco(o, rnd(-170, -150)); }
     lavaMat.map.offset.y += dz / (400 / 30);
   }
+  updateFlames(dt, state === 'over' ? 0 : dz, world === 'hell');
+  if (state === 'play' && trail !== 'none') {
+    const fire = trail === 'fire', n = fire ? 3 : 1;
+    for (let i = 0; i < n; i++)
+      spark(p.x + rnd(-0.15, 0.15), p.y + rnd(-0.1, 0.1), 0.7, rnd(-0.4, 0.4), rnd(-0.2, 0.8), rnd(1, 3), fire ? rnd(0.3, 0.55) : rnd(0.25, 0.45), fire ? rnd(1, 1.8) : rnd(0.4, 0.8));
+  }
   if (world === 'hell') {
-    updateFlames(dt, state === 'over' ? 0 : dz);
     lavaMat.map.offset.x = Math.sin(t * 0.4) * 0.02;
     lavaMat.color.setScalar(0.82 + 0.18 * Math.sin(t * 1.7) * Math.sin(t * 0.63 + 1));
     hemi.intensity = 0.8 + Math.sin(t * 13) * 0.04 + Math.sin(t * 7.3) * 0.05;
