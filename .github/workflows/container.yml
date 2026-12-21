@@ -53,7 +53,7 @@ jobs:
           docker run -d --name smoke --read-only --cap-drop ALL -p 8080:8080 -e SERVER=http://localhost:8080 smoke:test
           for i in $(seq 1 20); do curl -fs localhost:8080/healthz && break; sleep 0.5; done
           curl -fs localhost:8080/ | grep -q '<meta name="game-server" content="http://localhost:8080">'
-          curl -fs -o /dev/null localhost:8080/lib/three.min.js
+          for f in lib/three.min.js manifest.webmanifest icons/icon-192.png icons/icon-512.png; do curl -fs -o /dev/null localhost:8080/$f; done
           docker exec smoke node -e "
             const w = new (require('ws'))('ws://127.0.0.1:8080/ws');
             setTimeout(() => process.exit(1), 5000);

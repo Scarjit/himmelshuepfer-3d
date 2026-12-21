@@ -5,7 +5,8 @@ WORKDIR /app
 COPY server/package.json server/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY server/server.js ./
-COPY index.html ./public/
+COPY index.html manifest.webmanifest ./public/
+COPY icons/ ./public/icons/
 COPY lib/ ./public/lib/
 RUN mkdir /data && chown 1000:1000 /data
 VOLUME /data

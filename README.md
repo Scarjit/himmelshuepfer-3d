@@ -24,18 +24,20 @@ Every wall has a window to fly through. About one in seven has a **second**,
 tighter and colored one that holds a power-up. A ring on the next wall shows where you would hit it right
 now: **green** = you fit, **red** = crash.
 
-Two worlds, selectable on the start and game-over screens:
+The game starts slowly and keeps getting faster. Later on some windows **move**,
+**side wind** pushes you around and a **dragon** spits fireballs across the course.
 
-- **Sky**: evening sky, meadows, trees and clouds
-- **Hell**: a lava floor, obsidian spikes and columns of fire bursting out of the lava
+Five worlds, picked at random online and selectable in solo play: **Sky**,
+**Hell**, **Ice**, **Space** and **Sea**.
 
 ## Progression
 
 - **Perfect combo**: pass a window close to its center for a *Perfect*. Perfects in
   a row multiply the points for each wall (×2, ×3 … up to ×5).
 - **Embers**: float between some walls and are also earned for every
-  perfect. They carry over between runs and buy new birds (phoenix, raven, gold,
-  ghost) and trails (sparks, fire).
+  perfect. They carry over between runs and buy birds, hats and trails, which
+  everyone else sees online.
+- **Daily quests**: three small goals every day, 10 embers each.
 - **Medals** per world: bronze at 10, silver at 30, gold at 60 points.
 - **Daily level**: one fixed course per day, the same for
   everyone. Links ending in `#tag-YYYYMMDD-world` open a specific day.
@@ -49,6 +51,8 @@ In the second window that some walls have:
 - **Shield** (blue): survives one crash into a wall or the ground
 - **Slow-mo** (purple): slows the walls down for 5 seconds
 - **Magnet** (red): pulls embers towards you for 10 seconds
+- **Ink** (black, online only): blots everyone else's view, every flap wipes some off
+- **Gust** (white, online only): blows everyone else sideways
 
 ## Multiplayer
 
@@ -59,7 +63,16 @@ In the second window that some walls have:
   is out. Highest score wins; ties go to whoever survived longer.
 - **Spectating**: once you are out, or if you join mid-race, you follow the
   others; ‹ and › switch birds. *Just watch* keeps you a spectator.
-- **High scores**: the server keeps each name's best score in a text file.
+- **Tricks for spectators**: spend coins on the bird you are watching. *Jinx*
+  (1 coin) makes its next flap fail, *Ink* (2) covers its view until it has
+  flapped it off, *Meteor* (3) drops on the spot where it is flying, so it can
+  dodge. You get coins from discs on the course, from your points when you crash
+  (1 + 1 per 5 points) and 1 per race for just watching. They last until you
+  leave the page.
+- **Teams**: with 4 or more birds, every third race is red against blue.
+- **Crown**: win two races in a row (against others) to wear it.
+- **Emotes**: 😀 button or keys 1 to 6.
+- **High scores**: all time, this week and today, kept by the server in a text file.
 - **Ghost race** (*Race a ghost*), works everywhere, no server needed: after a
   solo run, *Challenge* copies a message containing your whole flight. Friends
   open the link, or paste the message under *Race a ghost*, and race your ghost
@@ -81,7 +94,11 @@ friends, not for cheat-proof competition.
 | Flap | tap anywhere | Space, ↑, W or click |
 | Steer sideways | swipe left/right (works with a second finger too) | move the mouse, ← → or A/D |
 
-Your high score is saved locally in the browser.
+Your high score is saved locally in the browser. The button at the top right
+switches between music and effects, effects only, and silence.
+
+Served over `https`, the game can be added to the home screen of a phone and
+runs in full screen like an app.
 
 ## Tech
 
@@ -105,9 +122,11 @@ Open http://localhost:8080 and you are in the arena.
 | Variable | Default | Meaning |
 |---|---|---|
 | `SERVER` | the address the page was opened with | Address the players' browsers connect to, e.g. `https://game.example.com`. It must be reachable for the players, and must be `https` if the page is served via `https`. |
-| `HIGHSCORE_FILE` | `/data/highscores.txt` | Text file for the high scores, one tab-separated line per name: score, name, world, date |
+| `HIGHSCORE_FILE` | `/data/highscores.txt` | Text file for the high scores, one tab-separated line per entry: score, name, world, date |
 | `PAUSE_SECONDS` | `3` | Pause between two races, followed by a 3 second countdown |
 | `RACE_SECONDS` | `0` | Maximum length of a race, `0` = unlimited |
+| `TEAM_EVERY` | `3` | Every n-th race is a team race if 4 or more take part, `0` = never |
+| `TZ` | `UTC` | Time zone for the *today* and *this week* high scores, e.g. `Europe/Berlin` |
 | `PORT` | `8080` | Port the server listens on |
 
 - Mount a volume at `/data`, otherwise the high scores are lost with the
