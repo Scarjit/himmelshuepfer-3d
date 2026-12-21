@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#e2674a">
 <title>Himmelshüpfer 3D</title>
-<meta name="description" content="Himmelshüpfer 3D – ein kleines 3D-Flugspiel im Browser. Tippen zum Flattern, wischen zum Lenken.">
+<meta name="description" content="Himmelshüpfer 3D – ein kleines 3D-Flugspiel im Browser, mit Himmels- und Höllenwelt. Tippen zum Flattern, wischen zum Lenken.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -39,12 +39,27 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 #11708a}
 button:focus-visible{outline:3px solid #2b1a12;outline-offset:3px}
 .hide{display:none!important}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:700;background:#f2a46f}
+.worlds{display:flex;gap:8px;justify-content:center;margin:12px 0 0}
+.worlds button{font-size:16px;padding:6px 18px;min-height:44px;margin:0;background:#eedccb;color:#2b1a12;box-shadow:none}
+.worlds button[aria-pressed=true]{background:var(--acc);color:#fff}
+.tip{font-size:14px!important;opacity:.85}
+:root.hell{--acc:#ff5a1f}
+.hell header{background:#1c0606;color:#ffe8d6}
+.hell .card{background:#2a0d0a;color:#ffe8d6;box-shadow:0 8px 0 #ff5a1f,0 20px 50px rgba(255,60,0,.35)}
+.hell .card .big{color:#ffe8d6}
+.hell kbd{background:#ffe8d6;color:#2a0d0a}
+.hell button{background:#ff5a1f;box-shadow:0 5px 0 #a3300b}
+.hell button:active{box-shadow:0 2px 0 #a3300b}
+.hell button:focus-visible{outline-color:#ffe8d6}
+.hell .worlds button{background:#4a1a14;color:#ffe8d6;box-shadow:none}
+.hell .worlds button[aria-pressed=true]{background:#ff5a1f;color:#fff}
+.hell #hud,.hell #best{text-shadow:0 3px 0 #5a0d05,0 0 18px rgba(255,90,20,.6)}
 </style>
 </head>
 <body>
 <header>
-  <h1>Himmelshüpfer 3D</h1>
-  <p>Flattern, lenken, durch die Mauerlücken fliegen.</p>
+  <h1 id="title">Himmelshüpfer 3D</h1>
+  <p id="sub">Flattern, lenken, durch die Mauerlücken fliegen.</p>
 </header>
 <div id="stage">
   <div id="load">Lade 3D-Engine …</div>
@@ -54,21 +69,30 @@ button:focus-visible{outline:3px solid #2b1a12;outline-offset:3px}
   <div id="panel">
     <div class="card" id="startCard">
       <h2>Bereit zum Abheben?</h2>
-      <p>Steuere den kleinen Vogel durch die Lücken in den Mauern. Jede Mauer bringt einen Punkt – und das Tempo steigt.</p>
+      <p>Jede Mauer hat genau eine Lücke. Triff sie – jede Mauer bringt einen Punkt, und es wird schneller und enger.</p>
+      <div class="worlds" role="group" aria-label="Welt wählen">
+        <button type="button" data-world="sky">Himmel</button>
+        <button type="button" data-world="hell">Hölle</button>
+      </div>
       <div class="keys">
         <kbd class="tch">Irgendwo tippen</kbd><span class="tch">flattern</span>
         <kbd class="tch">Finger seitlich wischen</kbd><span class="tch">lenken (geht überall, auch mit zweitem Finger)</span>
         <kbd class="desk">Leertaste / Klick</kbd><span class="desk">flattern</span>
         <kbd class="desk">Maus bewegen / ← → / A D</kbd><span class="desk">seitlich lenken</span>
       </div>
+      <p class="tip">Der Ring auf der nächsten Mauer zeigt, wo du landest: <b>grün</b> = du passt durch.</p>
       <button id="go">Los geht's</button>
     </div>
     <div class="card hide" id="overCard">
-      <h2>Autsch!</h2>
+      <h2 id="overTitle">Autsch!</h2>
       <p>Punkte</p>
       <div class="big" id="final">0</div>
       <p id="rec">Bestwert: 0</p>
       <button id="again">Nochmal</button>
+      <div class="worlds" role="group" aria-label="Welt wählen">
+        <button type="button" data-world="sky">Himmel</button>
+        <button type="button" data-world="hell">Hölle</button>
+      </div>
     </div>
   </div>
 </div>
@@ -79,7 +103,7 @@ const $ = id => document.getElementById(id);
 const stage = $('stage'), hud = $('hud'), bestEl = $('best');
 
 let best = 0;
-try { best = +localStorage.getItem('hh3d-best') || 0; } catch (e) {}
+try { best = +localStorage.getItem('hh3d-best-v2') || 0; } catch (e) {}
 const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 document.documentElement.classList.add(isTouch ? 'touch' : 'mouse');
 const showBest = () => bestEl.textContent = 'Bestwert: ' + best;
@@ -116,7 +140,8 @@ const sun = new THREE.Mesh(new THREE.CircleGeometry(14, 40), new THREE.MeshBasic
 sun.position.set(-40, 28, -250);
 scene.add(sun);
 
-scene.add(new THREE.HemisphereLight('#ffe7cf', '#6b8f4e', 0.75));
+const hemi = new THREE.HemisphereLight('#ffe7cf', '#6b8f4e', 0.75);
+scene.add(hemi);
 const dir = new THREE.DirectionalLight('#fff0dc', 0.9);
 dir.position.set(-12, 25, 10);
 dir.castShadow = true;
@@ -128,11 +153,13 @@ scene.add(dir, dir.target);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: '#86b85a' }));
 ground.rotation.x = -Math.PI / 2;
 ground.receiveShadow = true;
-scene.add(ground);
+const skyWorld = new THREE.Group(), hellWorld = new THREE.Group();
+scene.add(skyWorld, hellWorld);
+skyWorld.add(ground);
 // Weg unter der Flugbahn
 const path = new THREE.Mesh(new THREE.PlaneGeometry(14, 400), new THREE.MeshLambertMaterial({ color: '#c99b67' }));
-path.rotation.x = -Math.PI / 2; path.position.y = 0.01; path.receiveShadow = true;
-scene.add(path);
+path.rotation.x = -Math.PI / 2; path.position.y = 0.04; path.receiveShadow = true;
+skyWorld.add(path);
 
 // ---------- Deko: Bäume, Felsen, Wolken ----------
 const trunkMat = new THREE.MeshLambertMaterial({ color: '#8a5a3b' });
@@ -165,7 +192,7 @@ function placeDeco(o, z) {
 }
 for (let i = 0; i < 70; i++) {
   const o = Math.random() < 0.75 ? makeTree() : makeRock();
-  placeDeco(o, rnd(-160, 20)); scene.add(o); deco.push(o);
+  placeDeco(o, rnd(-160, 20)); skyWorld.add(o); deco.push(o);
 }
 const cloudMat = new THREE.MeshLambertMaterial({ color: '#fff6ee', flatShading: true, emissive: '#5a3a3a', emissiveIntensity: 0.15 });
 const clouds = [];
@@ -177,7 +204,133 @@ for (let i = 0; i < 14; i++) {
     const s = new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(1.8, 3.2), 0), cloudMat);
     s.position.set(j * 2.4 - n, rnd(-0.5, 0.8), rnd(-1, 1)); c.add(s);
   }
-  placeCloud(c, rnd(-220, 0)); scene.add(c); clouds.push(c);
+  placeCloud(c, rnd(-220, 0)); skyWorld.add(c); clouds.push(c);
+}
+
+// ---------- Hölle: Lava, Obsidian, Flammen ----------
+function lavaTexture() {
+  const N = 256, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const g = cv.getContext('2d'), img = g.createImageData(N, N), d = img.data;
+  const seeds = Array.from({ length: 26 }, () => [Math.random() * N, Math.random() * N]);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let d1 = 1e9, d2 = 1e9;
+    for (const [sx, sy] of seeds) {
+      let dx = Math.abs(x - sx), dy = Math.abs(y - sy);
+      dx = Math.min(dx, N - dx); dy = Math.min(dy, N - dy);
+      const q = dx * dx + dy * dy;
+      if (q < d1) { d2 = d1; d1 = q; } else if (q < d2) d2 = q;
+    }
+    const e = Math.sqrt(d2) - Math.sqrt(d1);
+    const glow = Math.pow(Math.max(0, 1 - e / 7), 1.6);
+    const n = Math.random() * 12, i = (y * N + x) * 4;
+    d[i] = 34 + n + glow * 221;
+    d[i + 1] = 10 + n * 0.4 + glow * glow * 175;
+    d[i + 2] = 8 + glow * glow * glow * 50;
+    d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(30, 30);
+  return tex;
+}
+const lavaMat = new THREE.MeshBasicMaterial({ map: lavaTexture() });
+const lava = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), lavaMat);
+lava.rotation.x = -Math.PI / 2;
+hellWorld.add(lava);
+
+const obsidian = new THREE.MeshLambertMaterial({ color: '#241216', flatShading: true });
+const emberTip = new THREE.MeshBasicMaterial({ color: '#ff6a1a' });
+const spikes = [];
+function makeSpike() {
+  const g = new THREE.Group();
+  const n = 1 + (Math.random() * 3 | 0);
+  for (let i = 0; i < n; i++) {
+    const h = rnd(2.5, 7);
+    const c = new THREE.Mesh(new THREE.ConeGeometry(rnd(0.6, 1.3), h, 5), obsidian);
+    c.position.set(rnd(-1.2, 1.2), h / 2 - 0.3, rnd(-1.2, 1.2)); c.rotation.z = rnd(-0.25, 0.25);
+    c.castShadow = true; g.add(c);
+    const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), emberTip);
+    tip.position.set(c.position.x - Math.sin(c.rotation.z) * h / 2, h - 0.3, c.position.z); g.add(tip);
+  }
+  return g;
+}
+for (let i = 0; i < 55; i++) { const o = makeSpike(); placeDeco(o, rnd(-160, 20)); hellWorld.add(o); spikes.push(o); }
+
+// Flammen als Partikel (ein einziges Points-Objekt, Ringpuffer)
+const FN = 2600;
+const fPos = new Float32Array(FN * 3), fAge = new Float32Array(FN).fill(1), fSize = new Float32Array(FN);
+const fVel = new Float32Array(FN * 3), fLife = new Float32Array(FN).fill(1);
+const fGeo = new THREE.BufferGeometry();
+fGeo.setAttribute('position', new THREE.BufferAttribute(fPos, 3));
+fGeo.setAttribute('age', new THREE.BufferAttribute(fAge, 1));
+fGeo.setAttribute('size', new THREE.BufferAttribute(fSize, 1));
+const fMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { scale: { value: 1 } },
+  vertexShader: `attribute float age; attribute float size; uniform float scale; varying float vAge; varying float vFar;
+    void main(){ vAge = age; vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vFar = smoothstep(150.0, 70.0, -mv.z);
+      gl_PointSize = age >= 1.0 ? 0.0 : size * (1.0 - 0.45 * age) * scale / -mv.z;
+      gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `varying float vAge; varying float vFar;
+    void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard;
+      float f = pow(1.0 - d, 1.5);
+      vec3 c = mix(vec3(1.0, 0.93, 0.55), vec3(1.0, 0.42, 0.04), smoothstep(0.0, 0.35, vAge));
+      c = mix(c, vec3(0.55, 0.04, 0.02), smoothstep(0.4, 0.95, vAge));
+      gl_FragColor = vec4(c, f * (1.0 - vAge) * vFar); }`
+});
+const flames = new THREE.Points(fGeo, fMat);
+flames.frustumCulled = false;
+hellWorld.add(flames);
+let fNext = 0;
+function spark(x, y, z, vx, vy, vz, life, size) {
+  const i = fNext; fNext = (fNext + 1) % FN;
+  fPos[i * 3] = x; fPos[i * 3 + 1] = y; fPos[i * 3 + 2] = z;
+  fVel[i * 3] = vx; fVel[i * 3 + 1] = vy; fVel[i * 3 + 2] = vz;
+  fAge[i] = 0; fLife[i] = life; fSize[i] = size;
+}
+// Eine Flammensäule speist eine Weile lang Partikel ein, damit eine Säule entsteht statt eines Balls
+const jets = [];
+function flameJet(x, z, power, dur = 0.45) { jets.push({ x, z, power, left: dur }); }
+let flameAcc = 0, emberAcc = 0, jetT = 0;
+function updateFlames(dt, dz) {
+  flameAcc += dt * 230;
+  while (flameAcc >= 1) {
+    flameAcc--;
+    const near = Math.random() < 0.5;
+    spark(near ? rnd(-16, 16) : rnd(-55, 55), 0.1, near ? rnd(-70, 4) : rnd(-140, 6),
+      rnd(-0.3, 0.3), rnd(1.5, 4.5), 0, rnd(0.45, 1.0), rnd(1.0, 2.4));
+  }
+  emberAcc += dt * 28;
+  while (emberAcc >= 1) {
+    emberAcc--;
+    spark(rnd(-30, 30), rnd(0, 3), rnd(-90, 6), rnd(-0.6, 0.6), rnd(0.8, 2.2), rnd(-0.3, 0.3), rnd(2.5, 4.5), rnd(0.25, 0.5));
+  }
+  for (let j = jets.length - 1; j >= 0; j--) {
+    const q = jets[j];
+    q.z += dz; q.left -= dt;
+    const n = Math.round(dt * 320);
+    for (let i = 0; i < n; i++)
+      spark(q.x + rnd(-0.5, 0.5), rnd(0, 0.6), q.z + rnd(-0.5, 0.5), rnd(-0.6, 0.6), q.power * rnd(0.75, 1.05), rnd(-0.3, 0.3), rnd(0.5, 0.85), rnd(1.4, 2.8));
+    if (q.left <= 0) jets.splice(j, 1);
+  }
+  jetT -= dt;
+  if (jetT <= 0) {
+    jetT = rnd(0.18, 0.5);
+    if (Math.random() < 0.75) flameJet((Math.random() < 0.5 ? -1 : 1) * rnd(7.5, 22), rnd(-75, -4), rnd(12, 20), rnd(0.35, 0.7));
+    else flameJet(rnd(-5, 5), rnd(-70, -25), rnd(5, 8), 0.3);
+  }
+  for (let i = 0; i < FN; i++) {
+    if (fAge[i] >= 1) continue;
+    fAge[i] = Math.min(1, fAge[i] + dt / fLife[i]);
+    const k = i * 3;
+    fVel[k + 1] *= 1 - 0.9 * dt;
+    fPos[k] += fVel[k] * dt + Math.sin(t * 9 + i) * 0.02;
+    fPos[k + 1] += fVel[k + 1] * dt;
+    fPos[k + 2] += fVel[k + 2] * dt + dz;
+  }
+  fGeo.attributes.position.needsUpdate = fGeo.attributes.age.needsUpdate = fGeo.attributes.size.needsUpdate = true;
 }
 
 // ---------- Vogel ----------
@@ -231,8 +384,9 @@ function box(m, x0, x1, y0, y1, z = THICK) {
   m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0);
 }
 function setupWall(w, z, score) {
-  const s = Math.max(3.1, 4.8 - score * 0.07);
-  const reach = Math.min(1, 0.35 + score * 0.04);
+  // Lücke knapp über Vogelgröße, dafür mehr Abstand zwischen den Mauern
+  const s = Math.max(2.7, 3.6 - score * 0.04);
+  const reach = Math.min(1, 0.5 + score * 0.05);
   w.s = s;
   w.hx = rnd(-1, 1) * (W / 2 - s / 2 - 0.6) * reach;
   w.hy = rnd(Math.max(2.4, s / 2 + 0.8), H - s / 2 - 1.2);
@@ -249,8 +403,17 @@ function setupWall(w, z, score) {
   box(w.frame[2], a - f, a, c, d, fz);
   box(w.frame[3], b, b + f, c, d, fz);
 }
-const GAP = 24, FIRST = -55;
+const GAP = 34, FIRST = -55;
 for (let i = 0; i < 6; i++) walls.push(newWall());
+
+// Zielring: zeigt auf der nächsten Mauer, wo der Vogel (seine Trefferzone) gerade ist
+const HIT = R * 0.75;
+const aimMat = new THREE.MeshBasicMaterial({ color: '#5dff7a', transparent: true, opacity: 0.95, depthWrite: false });
+const aim = new THREE.Group();
+aim.add(new THREE.Mesh(new THREE.RingGeometry(HIT - 0.1, HIT, 32), aimMat));
+aim.add(new THREE.Mesh(new THREE.CircleGeometry(0.08, 12), aimMat));
+aim.visible = false;
+scene.add(aim);
 
 // ---------- Funken ----------
 const sparkGeo = new THREE.OctahedronGeometry(0.15, 0);
@@ -267,6 +430,38 @@ function burst(x, y, z, n = 18, col) {
 }
 const featherMat = new THREE.MeshBasicMaterial({ color: '#1fa3c7' });
 
+// ---------- Welten ----------
+const WORLDS = {
+  sky: { title: 'Himmelshüpfer 3D', sub: 'Flattern, lenken, durch die Mauerlücken fliegen.', meta: '#e2674a',
+    top: '#3f6fd1', mid: '#f59a7a', bot: '#ffc58f', fog: '#ffc58f', near: 40, far: 130, sun: '#fff1c4',
+    hemi: ['#ffe7cf', '#6b8f4e', 0.75], dir: ['#fff0dc', 0.9], wall: '#d9775b', cap: '#b85a40', frame: '#fff1a8', blob: 0.2 },
+  hell: { title: 'Höllenhüpfer 3D', sub: 'Über der Lava, durch die Glut – triff genau die Lücke.', meta: '#1c0606',
+    top: '#0b0105', mid: '#4a0a0a', bot: '#ff5a1f', fog: '#3a0905', near: 30, far: 125, sun: '#ff3b1f',
+    hemi: ['#ff9a6a', '#ff3a00', 0.85], dir: ['#ff7a4a', 0.55], wall: '#4a2420', cap: '#1c0d0c', frame: '#ffb02e', blob: 0 }
+};
+let world = 'hell';
+try { world = localStorage.getItem('hh3d-world') || 'hell'; } catch (e) {}
+if (!WORLDS[world]) world = 'hell';
+function applyWorld(name) {
+  world = name;
+  const w = WORLDS[name];
+  try { localStorage.setItem('hh3d-world', name); } catch (e) {}
+  document.documentElement.classList.toggle('hell', name === 'hell');
+  $('title').textContent = w.title; $('sub').textContent = w.sub;
+  document.querySelector('meta[name=theme-color]').content = w.meta;
+  skyMat.uniforms.top.value.set(w.top); skyMat.uniforms.mid.value.set(w.mid); skyMat.uniforms.bot.value.set(w.bot);
+  scene.fog.color.set(w.fog); scene.fog.near = w.near; scene.fog.far = w.far;
+  sun.material.color.set(w.sun);
+  hemi.color.set(w.hemi[0]); hemi.groundColor.set(w.hemi[1]); hemi.intensity = w.hemi[2];
+  dir.color.set(w.dir[0]); dir.intensity = w.dir[1];
+  wallMat.color.set(w.wall); capMat.color.set(w.cap); frameMat.color.set(w.frame);
+  blob.material.opacity = w.blob;
+  skyWorld.visible = name === 'sky'; hellWorld.visible = name === 'hell';
+  document.querySelectorAll('[data-world]').forEach(b => b.setAttribute('aria-pressed', b.dataset.world === name));
+}
+document.querySelectorAll('[data-world]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); applyWorld(b.dataset.world); }));
+applyWorld(world);
+
 // ---------- Ton ----------
 let ac = null;
 function tone(f0, f1, dur, type = 'square', vol = 0.06) {
@@ -281,12 +476,12 @@ function initAudio() {
 }
 
 // ---------- Spielzustand ----------
-let state = 'ready', score = 0, speed = 14, t = 0, overT = 0;
+let state = 'ready', score = 0, speed = 13, t = 0, overT = 0, cause = '';
 const p = { x: 0, y: 6, vy: 0, vx: 0, xT: 0 };
 const keys = { l: false, r: false };
 
 function reset() {
-  score = 0; speed = 14;
+  score = 0; speed = 13;
   Object.assign(p, { x: 0, y: 6, vy: 0, vx: 0, xT: 0 });
   walls.forEach((w, i) => setupWall(w, FIRST - i * GAP, i));
   sparks.forEach(s => scene.remove(s)); sparks.length = 0;
@@ -307,14 +502,17 @@ function start() {
 function flap() {
   if (state !== 'play') return;
   p.vy = 9.2;
-  tone(520, 880, 0.12, 'triangle', 0.08);
+  if (world === 'hell') tone(260, 440, 0.13, 'triangle', 0.09); else tone(520, 880, 0.12, 'triangle', 0.08);
 }
-function die() {
+function die(why) {
   if (state !== 'play') return;
-  state = 'over'; overT = 0;
+  state = 'over'; overT = 0; cause = why;
+  aim.visible = false;
+  if (world === 'hell' && why === 'floor') flameJet(p.x, 0, 12, 0.8);
+  $('overTitle').textContent = world === 'hell' && why === 'floor' ? 'Verbrannt!' : 'Autsch!';
   tone(300, 60, 0.5, 'sawtooth', 0.08);
   burst(p.x, p.y, 0, 26, featherMat);
-  if (score > best) { best = score; try { localStorage.setItem('hh3d-best', best); } catch (e) {} showBest(); }
+  if (score > best) { best = score; try { localStorage.setItem('hh3d-best-v2', best); } catch (e) {} showBest(); }
   $('final').textContent = score;
   $('rec').textContent = score >= best && score > 0 ? 'Neuer Bestwert!' : 'Bestwert: ' + best;
   setTimeout(() => { if (state === 'over') { $('overCard').classList.remove('hide'); $('again').focus(); } }, 700);
@@ -383,6 +581,7 @@ function resize() {
   camera.fov = a < 0.8 ? 70 : 62;
   camDist = a < 1 ? 9.5 + (1 - a) * 15 : 9.5;
   camera.updateProjectionMatrix();
+  fMat.uniforms.scale.value = renderer.getPixelRatio() * h * 1.25;
 }
 const ro = new ResizeObserver(resize); ro.observe(stage); resize();
 
@@ -407,7 +606,7 @@ function loop(now) {
     const nx = p.x + (p.xT - p.x) * Math.min(1, dt * 11);
     p.vx = (nx - p.x) / dt; p.x = nx;
     if (p.y > H - R) { p.y = H - R; p.vy = Math.min(p.vy, 0); }
-    if (p.y < R) { p.y = R; die(); }
+    if (p.y < R) { p.y = R; die('floor'); }
     move = speed;
   } else {
     overT += dt;
@@ -424,11 +623,11 @@ function loop(now) {
       if (Math.abs(z) < THICK / 2 + R) {
         const inX = Math.abs(p.x - w.hx) < w.s / 2 - R * 0.75;
         const inY = Math.abs(p.y - w.hy) < w.s / 2 - R * 0.75;
-        if (!(inX && inY)) die();
+        if (!(inX && inY)) die('wall');
       }
       if (!w.scored && z > THICK / 2 + R) {
         w.scored = true; score++; hud.textContent = score;
-        speed = Math.min(26, 14 + score * 0.35);
+        speed = Math.min(22, 13 + score * 0.25);
         tone(880, 1320, 0.15, 'square', 0.05);
         burst(w.hx, w.hy, z, 14);
       }
@@ -438,6 +637,26 @@ function loop(now) {
   if (state !== 'over') {
     for (const o of deco) { o.position.z += dz; if (o.position.z > 25) placeDeco(o, rnd(-170, -150)); }
     for (const c of clouds) { c.position.z += dz * 0.35; if (c.position.z > 20) placeCloud(c, -230); }
+    for (const o of spikes) { o.position.z += dz; if (o.position.z > 25) placeDeco(o, rnd(-170, -150)); }
+    lavaMat.map.offset.y += dz / (400 / 30);
+  }
+  if (world === 'hell') {
+    updateFlames(dt, state === 'over' ? 0 : dz);
+    lavaMat.map.offset.x = Math.sin(t * 0.4) * 0.02;
+    lavaMat.color.setScalar(0.82 + 0.18 * Math.sin(t * 1.7) * Math.sin(t * 0.63 + 1));
+    hemi.intensity = 0.8 + Math.sin(t * 13) * 0.04 + Math.sin(t * 7.3) * 0.05;
+  }
+
+  // Zielring auf der nächsten Mauer
+  if (state === 'play') {
+    let next = null;
+    for (const w of walls) if (!w.scored && (!next || w.g.position.z > next.g.position.z)) next = w;
+    if (next && next.g.position.z > -GAP * 1.6) {
+      aim.visible = true;
+      aim.position.set(p.x, p.y, next.g.position.z + THICK / 2 + 0.12);
+      const ok = Math.abs(p.x - next.hx) < next.s / 2 - HIT && Math.abs(p.y - next.hy) < next.s / 2 - HIT;
+      aimMat.color.set(ok ? '#5dff7a' : '#ff3355');
+    } else aim.visible = false;
   }
 
   // Funken

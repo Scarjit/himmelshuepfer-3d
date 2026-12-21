@@ -15,6 +15,18 @@ Es wird nichts installiert und keine Internetverbindung gebraucht, alles liegt
 im Repo. Am besten am PC; auf dem Handy lassen sich heruntergeladene
 HTML-Dateien oft nur umständlich öffnen.
 
+## Spielprinzip
+
+Jede Mauer hat genau **eine** Lücke, kaum größer als der Vogel. Dafür liegen die
+Mauern weiter auseinander, sodass Zeit zum Zielen bleibt. Ein Ring auf der
+nächsten Mauer zeigt, wo du gerade durchfliegen würdest: **grün** = passt,
+**rot** = Aufprall.
+
+Zwei Welten, wählbar auf dem Start- und Endbildschirm:
+
+- **Himmel** – Abendhimmel, Wiesen, Bäume und Wolken
+- **Hölle** – Lavaboden, Obsidian-Spitzen und Feuersäulen, die aus der Lava schlagen
+
 ## Steuerung
 
 | | Handy / Tablet | PC |
