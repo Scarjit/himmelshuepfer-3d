@@ -31,3 +31,25 @@ Der Bestwert wird lokal im Browser gespeichert.
 - Sounds über die Web Audio API
 - Läuft auf Handy (Hoch- und Querformat) und Desktop
 
+
+## Container-Image
+
+Bei jedem Push auf `main` baut GitHub Actions ein Image (amd64 + arm64) und legt
+es in der GitHub Container Registry ab:
+
+```bash
+docker run -d -p 8080:8080 ghcr.io/m4jus/himmelshuepfer-3d:latest
+```
+
+Danach läuft das Spiel unter http://localhost:8080. Das Image basiert auf
+`nginx-unprivileged`, läuft ohne root und lauscht auf Port **8080**.
+
+Tags: `latest` (Stand von `main`), der kurze Commit-Hash und bei Git-Tags wie
+`v1.0.0` die Versionsnummer.
+
+Beispiel für Kubernetes:
+
+```bash
+kubectl create deployment himmelshuepfer --image=ghcr.io/m4jus/himmelshuepfer-3d:latest --port=8080
+kubectl expose deployment himmelshuepfer --port=80 --target-port=8080
+```
