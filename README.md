@@ -1,65 +1,67 @@
 # Himmelshüpfer 3D
 
-Ein kleines 3D-Flugspiel für den Browser: Steuere einen blauen Vogel durch die
-Lücken in heranrückenden Mauern. Jede Mauer bringt einen Punkt, und mit jedem
-Punkt wird es schneller und enger.
+A small 3D flying game for the browser: steer a little blue bird through the
+gaps in oncoming walls. Every wall you pass scores a point, and with every
+point the game gets faster and tighter.
 
-## Spielen
+*Himmelshüpfer* is German for "sky hopper". The in-game text is in German.
 
-1. Oben auf dieser Seite auf **Code → Download ZIP** klicken
-   (oder klonen: `git clone https://github.com/m4jus/himmelshuepfer-3d.git`).
-2. Die ZIP-Datei entpacken.
-3. `index.html` doppelklicken – das Spiel startet im Browser.
+## Play
 
-Es wird nichts installiert und keine Internetverbindung gebraucht, alles liegt
-im Repo. Am besten am PC; auf dem Handy lassen sich heruntergeladene
-HTML-Dateien oft nur umständlich öffnen.
+1. Click **Code → Download ZIP** at the top of this page
+   (or clone it: `git clone https://github.com/m4jus/himmelshuepfer-3d.git`).
+2. Unzip the file.
+3. Double-click `index.html` and the game starts in your browser.
 
-## Spielprinzip
+Nothing to install and no internet connection needed: everything is in this
+repo. Works best on a computer; on phones, opening downloaded HTML files is
+often awkward. To play on a phone, use the container image below or any static
+web host.
 
-Jede Mauer hat genau **eine** Lücke, kaum größer als der Vogel. Dafür liegen die
-Mauern weiter auseinander, sodass Zeit zum Zielen bleibt. Ein Ring auf der
-nächsten Mauer zeigt, wo du gerade durchfliegen würdest: **grün** = passt,
-**rot** = Aufprall.
+## How it works
 
-Zwei Welten, wählbar auf dem Start- und Endbildschirm:
+Every wall has exactly **one** gap, barely bigger than the bird. In return the
+walls are spaced further apart, so you have time to line up. A ring on the next
+wall shows where you would fly through right now: **green** = you fit,
+**red** = crash.
 
-- **Himmel** – Abendhimmel, Wiesen, Bäume und Wolken
-- **Hölle** – Lavaboden, Obsidian-Spitzen und Feuersäulen, die aus der Lava schlagen
+Two worlds, selectable on the start and game-over screens:
 
-## Steuerung
+- **Sky** (*Himmel*): evening sky, meadows, trees and clouds
+- **Hell** (*Hölle*): a lava floor, obsidian spikes and columns of fire bursting out of the lava
 
-| | Handy / Tablet | PC |
+## Controls
+
+| | Phone / tablet | Computer |
 |---|---|---|
-| Flattern | irgendwo tippen | Leertaste, ↑, W oder Klick |
-| Seitlich lenken | Finger nach links/rechts wischen (auch mit zweitem Finger) | Maus bewegen, ← → oder A/D |
+| Flap | tap anywhere | Space, ↑, W or click |
+| Steer sideways | swipe left/right (works with a second finger too) | move the mouse, ← → or A/D |
 
-Der Bestwert wird lokal im Browser gespeichert.
+Your high score is saved locally in the browser.
 
-## Technik
+## Tech
 
-- Eine einzige Datei: HTML, CSS und JavaScript in `index.html`
-- 3D-Grafik mit [three.js](https://threejs.org) r128, mitgeliefert in `lib/` (MIT-Lizenz, siehe `lib/three-LICENSE`)
-- Sounds über die Web Audio API
-- Läuft auf Handy (Hoch- und Querformat) und Desktop
+- A single file: HTML, CSS and JavaScript in `index.html`
+- 3D graphics with [three.js](https://threejs.org) r128, bundled in `lib/` (MIT license, see `lib/three-LICENSE`)
+- Sound via the Web Audio API
+- Runs on phones (portrait and landscape) and desktop
 
+## Container image
 
-## Container-Image
-
-Bei jedem Push auf `main` baut GitHub Actions ein Image (amd64 + arm64) und legt
-es in der GitHub Container Registry ab:
+On every push to `main`, GitHub Actions builds an image (amd64 + arm64) and
+pushes it to the GitHub Container Registry:
 
 ```bash
 docker run -d -p 8080:8080 ghcr.io/m4jus/himmelshuepfer-3d:latest
 ```
 
-Danach läuft das Spiel unter http://localhost:8080. Das Image basiert auf
-`nginx-unprivileged`, läuft ohne root und lauscht auf Port **8080**.
+The game is then available at http://localhost:8080. The image is based on
+`nginx-unprivileged`, runs as a non-root user and listens on port **8080**.
 
-Tags: `latest` (Stand von `main`), der kurze Commit-Hash und bei Git-Tags wie
-`v1.0.0` die Versionsnummer.
+Tags: `latest` (current `main`), the short commit hash, and for Git tags such
+as `v1.0.0` the version number.
 
-Beispiel für Kubernetes:
+Kubernetes example:
 
 ```bash
 kubectl create deployment himmelshuepfer --image=ghcr.io/m4jus/himmelshuepfer-3d:latest --port=8080
