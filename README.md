@@ -39,11 +39,31 @@ Two worlds, selectable on the start and game-over screens:
   ghost) and trails (sparks, fire).
 - **Medals** per world: bronze at 10, silver at 30, gold at 60 points.
 - **Daily level** (*Tageslevel*): one fixed course per day, the same for
-  everyone. After a run, *Teilen* copies your result to send to friends. On a
-  web server the text includes a link (`#tag-YYYYMMDD-world`) that opens exactly
-  that course, so friends can also replay past days.
+  everyone. Links ending in `#tag-YYYYMMDD-world` open a specific day.
 
-All progress is stored locally in the browser; there is no server.
+Progress is stored locally in the browser.
+
+## Boosts
+
+Boosts float between some walls, starting with the fourth:
+
+- **Shield** (*Schild*, blue): survives one crash into a wall or the ground
+- **Slow motion** (*Zeitlupe*, purple): slows the walls down for 5 seconds
+- **Magnet** (red): pulls embers towards you for 10 seconds
+
+## Multiplayer
+
+- **Ghost race** (*Gegen Geist*), works everywhere, no server needed: after a
+  run, *Herausfordern* copies a message containing your whole flight. Friends
+  open the link, or paste the message under *Gegen Geist*, and race your ghost
+  on the same course.
+- **Live online** (*Online spielen*), needs the server from the container image:
+  create a room, share the 4-letter code, and up to 8 players fly the same
+  course at the same time. Highest score wins; ties go to whoever survived
+  longer. Late joiners wait for the next race.
+
+Scores are reported by the players' browsers, so online play is meant for
+friends, not for cheat-proof competition.
 
 ## Controls
 
@@ -56,7 +76,8 @@ Your high score is saved locally in the browser.
 
 ## Tech
 
-- A single file: HTML, CSS and JavaScript in `index.html`
+- The game is a single file: HTML, CSS and JavaScript in `index.html`
+- The optional server in `server/` is Node.js with [ws](https://github.com/websockets/ws)
 - 3D graphics with [three.js](https://threejs.org) r128, bundled in `lib/` (MIT license, see `lib/three-LICENSE`)
 - Sound via the Web Audio API
 - Runs on phones (portrait and landscape) and desktop
@@ -70,8 +91,14 @@ pushes it to the GitHub Container Registry:
 docker run -d -p 8080:8080 ghcr.io/m4jus/himmelshuepfer-3d:latest
 ```
 
-The game is then available at http://localhost:8080. The image is based on
-`nginx-unprivileged`, runs as a non-root user and listens on port **8080**.
+The game, including online rooms, is then available at http://localhost:8080.
+The image is based on `node:22-alpine`, runs as a non-root user (UID 1000) and
+listens on port **8080** (override with `PORT`). `/healthz` is the health check.
+
+- Run exactly **one replica**: rooms live in memory. A restart closes them.
+- A reverse proxy must forward `/ws` as a WebSocket.
+
+Without a container: `cd server && npm ci && npm start`.
 
 Tags: `latest` (current `main`), the short commit hash, and for Git tags such
 as `v1.0.0` the version number.

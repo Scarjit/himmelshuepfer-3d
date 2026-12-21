@@ -34,6 +34,26 @@ jobs:
             type=sha,prefix=
             type=semver,pattern={{version}}
 
+      - name: Build for smoke test
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: smoke:test
+
+      - name: Smoke test
+        run: |
+          docker run -d --name smoke --read-only --cap-drop ALL -p 8080:8080 smoke:test
+          for i in $(seq 1 20); do curl -fs localhost:8080/healthz && break; sleep 0.5; done
+          curl -fs localhost:8080/ | grep -q '<title>'
+          curl -fs -o /dev/null localhost:8080/lib/three.min.js
+          docker exec smoke node -e "
+            const w = new (require('ws'))('ws://127.0.0.1:8080/ws');
+            setTimeout(() => process.exit(1), 5000);
+            w.on('open', () => w.send(JSON.stringify({ t: 'create', name: 'CI' })));
+            w.on('message', m => process.exit(JSON.parse(m).t === 'room' ? 0 : 1));"
+          docker rm -f smoke
+
       - uses: docker/build-push-action@v6
         with:
           context: .

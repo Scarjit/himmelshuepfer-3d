@@ -1,0 +1,10 @@
+{
+  "name": "himmelshuepfer-3d-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static file and WebSocket multiplayer server for Himmelshüpfer 3D",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "8.18.3" }
+}
