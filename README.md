@@ -6,12 +6,14 @@ Punkt wird es schneller und enger.
 
 ## Spielen
 
-**▶ Direkt im Browser spielen (auch am Handy):
-https://m4jus.github.io/himmelshuepfer-3d/**
+1. Oben auf dieser Seite auf **Code → Download ZIP** klicken
+   (oder klonen: `git clone https://github.com/m4jus/himmelshuepfer-3d.git`).
+2. Die ZIP-Datei entpacken.
+3. `index.html` doppelklicken – das Spiel startet im Browser.
 
-Oder lokal: Repo herunterladen (**Code → Download ZIP**, entpacken) oder klonen
-und `index.html` im Browser öffnen. Es wird nichts installiert und keine
-Internetverbindung gebraucht – alles liegt im Repo.
+Es wird nichts installiert und keine Internetverbindung gebraucht, alles liegt
+im Repo. Am besten am PC; auf dem Handy lassen sich heruntergeladene
+HTML-Dateien oft nur umständlich öffnen.
 
 ## Steuerung
 
@@ -29,12 +31,3 @@ Der Bestwert wird lokal im Browser gespeichert.
 - Sounds über die Web Audio API
 - Läuft auf Handy (Hoch- und Querformat) und Desktop
 
-## Veröffentlichen mit GitHub Pages
-
-Einmalig in den Repo-Einstellungen:
-
-1. **Settings → General → Danger Zone → Change visibility → Public**
-2. **Settings → Pages → Source: Deploy from a branch → `main` / `/ (root)` → Save**
-
-Nach ein bis zwei Minuten läuft das Spiel unter
-https://m4jus.github.io/himmelshuepfer-3d/ und aktualisiert sich bei jedem Push auf `main`.
