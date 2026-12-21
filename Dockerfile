@@ -3,7 +3,9 @@ FROM node:22-alpine
 ENV NODE_ENV=production STATIC_DIR=/app/public HIGHSCORE_FILE=/data/highscores.txt
 WORKDIR /app
 COPY server/package.json server/package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+# Aktuelle Sicherheitsupdates; npm und yarn braucht nur der Bau, im Image wären sie unnötige Angriffsfläche
+RUN apk upgrade --no-cache && npm ci --omit=dev \
+ && rm -rf /root/.npm /usr/local/lib/node_modules /opt/yarn-* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 COPY server/server.js ./
 COPY index.html manifest.webmanifest ./public/
 COPY icons/ ./public/icons/
