@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#e2674a">
 <title>Himmelshüpfer 3D</title>
-<meta name="claude:search" content="Ein 3D-Arcade-Spiel im Browser: Man steuert einen kleinen blauen Vogel, der mit jedem Klick oder Tastendruck nach oben flattert, und lenkt ihn seitlich durch Öffnungen in heranrückenden Sandsteinmauern. Abendhimmel, Low-Poly-Bäume und Wolken, Punktestand und Bestwert. Ein Ein-Knopf-Geschicklichkeitsspiel im Stil der Tap-to-flap-Spiele, hier in drei Dimensionen.">
+<meta name="description" content="Himmelshüpfer 3D – ein kleines 3D-Flugspiel im Browser. Tippen zum Flattern, wischen zum Lenken.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -72,7 +72,7 @@ button:focus-visible{outline:3px solid #2b1a12;outline-offset:3px}
     </div>
   </div>
 </div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lib/three.min.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -80,9 +80,6 @@ const stage = $('stage'), hud = $('hud'), bestEl = $('best');
 
 let best = 0;
 try { best = +localStorage.getItem('hh3d-best') || 0; } catch (e) {}
-const hot = window.claude?.hot;
-if (hot?.data?.best) best = Math.max(best, hot.data.best);
-hot?.snapshot?.(() => ({ best }));
 const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
 document.documentElement.classList.add(isTouch ? 'touch' : 'mouse');
 const showBest = () => bestEl.textContent = 'Bestwert: ' + best;
