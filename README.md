@@ -20,8 +20,8 @@ web host.
 
 ## How it works
 
-Every wall has **two windows**: one is free, the tighter, colored one always
-holds a power-up. A ring on the next wall shows where you would hit it right
+Every wall has a window to fly through. About one in seven has a **second**,
+tighter and colored one that holds a power-up. A ring on the next wall shows where you would hit it right
 now: **green** = you fit, **red** = crash.
 
 Two worlds, selectable on the start and game-over screens:
@@ -44,7 +44,7 @@ Progress is stored locally in the browser.
 
 ## Power-ups
 
-One in every wall, in the tighter window:
+In the second window that some walls have:
 
 - **Shield** (blue): survives one crash into a wall or the ground
 - **Slow-mo** (purple): slows the walls down for 5 seconds

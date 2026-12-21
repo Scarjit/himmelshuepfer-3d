@@ -139,7 +139,7 @@ html:not(.can-online) .online{display:none!important}
   <div id="panel">
     <div class="card" id="startCard">
       <h2>Ready for takeoff?</h2>
-      <p>Every wall has two windows: one is free, the tighter one holds a <b>power-up</b>. Hit the center for <b>Perfect</b> combos and collect <b>embers</b> to unlock new birds.</p>
+      <p>Fly through the windows. Some walls have a second, tighter one with a <b>power-up</b>. Hit the center for <b>Perfect</b> combos and collect <b>embers</b> to unlock new birds.</p>
       <div class="worlds" role="group" aria-label="Game mode">
         <button type="button" data-mode="free">Free play</button>
         <button type="button" data-mode="daily">Daily level</button>
@@ -193,10 +193,10 @@ html:not(.can-online) .online{display:none!important}
         <kbd class="desk">Space / click</kbd><span class="desk">flap</span>
         <kbd class="desk">Move mouse / ← → / A D</kbd><span class="desk">steer sideways</span>
       </div>
-      <p class="tip">Two windows per wall, your choice. The ring on the next wall shows where you will hit it: <b>green</b> = you fit.</p>
+      <p class="tip">The ring on the next wall shows where you will hit it: <b>green</b> = you fit.</p>
       <p class="tip"><b>Perfect</b>: fly through a window close to its center. Several in a row give ×2, ×3 … up to ×5 points and 1 ember each.</p>
       <p class="tip"><b>Embers</b> float between some walls. They buy new birds and trails.</p>
-      <p class="tip"><b>Power-ups</b> sit in the tighter, colored window: <b>Shield</b> (blue) survives one crash, <b>Slow-mo</b> (purple) slows the walls down, <b>Magnet</b> (red) attracts embers.</p>
+      <p class="tip"><b>Power-ups</b> sit in the tighter, colored window that some walls have: <b>Shield</b> (blue) survives one crash, <b>Slow-mo</b> (purple) slows the walls down, <b>Magnet</b> (red) attracts embers.</p>
       <p class="tip online"><b>Online</b>: open the link and you are in. The next race starts by itself and everyone flies the same course. Once you are out you watch the others; ‹ and › switch birds. If you leave the tab, your bird crashes.</p>
       <p class="tip"><b>Ghost</b>: "Challenge" lets you send your run. Your friend then races your ghost bird.</p>
       <p class="tip"><b>Medals</b> per world: bronze at 10, silver at 30, gold at 60 points.</p>
@@ -744,8 +744,9 @@ function box(m, x0, x1, y0, y1, z = THICK) {
   }
   uv.needsUpdate = true;
 }
+const TWO_WINDOWS = 0.15; // Anteil der Mauern mit zweitem Fenster und Powerup
 function setupWall(w, z, score) {
-  // Zwei Fenster nebeneinander: eins frei, eins enger, dafür immer mit Powerup.
+  // Meist ein Fenster. Manche Mauern haben zwei nebeneinander: eins frei, eins enger, dafür mit Powerup.
   // Immer gleich viele Zufallszahlen ziehen, damit Strecken reproduzierbar bleiben
   const sFree = Math.max(2.7, 3.6 - score * 0.04), sBonus = sFree - 0.45;
   const reach = Math.min(1, 0.5 + score * 0.05), swap = rng() < 0.5, u = rng(), v = rng(), y1 = rng(), y2 = rng(), roll = rng(), ox = wr(-1, 1), oy = wr(2.2, H - 2.5);
@@ -754,10 +755,12 @@ function setupWall(w, z, score) {
   const x0 = -(sFree + sBonus + apart + room) / 2 + Math.min(u, v) * room, x1 = x0 + sizes[0] + apart + Math.abs(u - v) * room;
   const hy = (r, h) => { const lo = Math.max(2.4, h / 2 + 0.8); return lo + r * (H - h / 2 - 1.2 - lo); };
   w.holes = [{ x: x0 + sizes[0] / 2, y: hy(y1, sizes[0]), s: sizes[0] }, { x: x1 + sizes[1] / 2, y: hy(y2, sizes[1]), s: sizes[1] }];
-  const free = w.holes[swap ? 1 : 0], bonus = w.holes[swap ? 0 : 1];
+  const two = rng() < TWO_WINDOWS;
+  if (!two) w.holes = [{ x: (u * 2 - 1) * (W / 2 - sFree / 2 - 0.6) * reach, y: hy(y1, sFree), s: sFree }];
+  const free = w.holes[two && swap ? 1 : 0], bonus = two ? w.holes[swap ? 0 : 1] : free;
   w.hx = free.x; w.hy = free.y; w.s = free.s;
   w.scored = false; w.off = 0; w.shieldHit = false;
-  w.boost = roll < 0.22 ? 0 : roll < 0.61 ? 1 : 2; // Schild seltener
+  w.boost = !two ? -1 : roll < 0.22 ? 0 : roll < 0.61 ? 1 : 2; // Schild seltener
   // Glut schwebt zwischen dieser und der vorherigen Mauer (nicht bei den ersten beiden)
   w.orb.visible = rng() < 0.45 && score >= 2;
   w.orb.position.set(ox * (W / 2 - R - 1.2), oy, GAP / 2);
@@ -765,8 +768,9 @@ function setupWall(w, z, score) {
   w.g.position.z = z;
   const L = -W / 2, Rt = W / 2, f = 0.18, fz = THICK + 0.1, [A, B] = w.holes;
   box(w.parts[0], L, A.x - A.s / 2, 0, H);
-  box(w.parts[1], A.x + A.s / 2, B.x - B.s / 2, 0, H);
-  box(w.parts[2], B.x + B.s / 2, Rt, 0, H);
+  box(w.parts[1], A.x + A.s / 2, B ? B.x - B.s / 2 : Rt, 0, H);
+  if (B) box(w.parts[2], B.x + B.s / 2, Rt, 0, H);
+  for (const m of [w.parts[2], w.parts[5], w.parts[6], ...w.frame.slice(4)]) m.visible = two;
   w.holes.forEach((q, i) => {
     const a = q.x - q.s / 2, b = q.x + q.s / 2, c = q.y - q.s / 2, d = q.y + q.s / 2, k = i * 4;
     box(w.parts[3 + i * 2], a, b, 0, c); box(w.parts[4 + i * 2], a, b, d, H);
@@ -1205,10 +1209,10 @@ for (const id of ['onName', 'shareName']) { $(id).value = myName; $(id).addEvent
 function ghostCode() {
   const uml = { ä: 'ae', ö: 'oe', ü: 'ue', Ä: 'Ae', Ö: 'Oe', Ü: 'Ue', ß: 'ss' };
   const n = myName.replace(/[äöüÄÖÜß]/g, c => uml[c]).replace(/[^A-Za-z0-9]/g, '').slice(0, 16) || 'Unknown';
-  return ['geist2', runSeed.toString(36), world[0], score.toString(36), n, rec.join('')].join('-');
+  return ['geist3', runSeed.toString(36), world[0], score.toString(36), n, rec.join('')].join('-');
 }
 function parseGhost(text) {
-  const m = /geist2-([0-9a-z]{1,7})-([sh])-([0-9a-z]{1,4})-([A-Za-z0-9]{1,16})-([0-9A-Za-z]{4,20000})/.exec(text);
+  const m = /geist3-([0-9a-z]{1,7})-([sh])-([0-9a-z]{1,4})-([A-Za-z0-9]{1,16})-([0-9A-Za-z]{4,20000})/.exec(text);
   if (!m) return null;
   const path = [];
   for (let i = 0; i + 1 < m[5].length; i += 2) path.push([dec(m[5][i], -W / 2, W / 2), dec(m[5][i + 1], 0, H)]);
@@ -1218,7 +1222,7 @@ function loadGhost(g) { ghost = g; mode = 'ghost'; applyWorld(g.world); }
 $('ghostGo').addEventListener('click', e => {
   e.stopPropagation();
   const g = parseGhost($('ghostIn').value);
-  if (!g) { $('ghostErr').textContent = /geist-/.test($('ghostIn').value) ? 'This ghost is from an older version with different walls.' : 'There is no ghost in there. Copy the whole message.'; return; }
+  if (!g) { $('ghostErr').textContent = /geist2?-/.test($('ghostIn').value) ? 'This ghost is from an older version with different walls.' : 'There is no ghost in there. Copy the whole message.'; return; }
   $('ghostErr').textContent = ''; loadGhost(g); start();
 });
 function ghostFromHash() { const g = parseGhost(location.hash); if (g && state !== 'play' && !counting) { loadGhost(g); showCard('startCard'); } }
