@@ -4,3 +4,4 @@ README.md
 Dockerfile
 .dockerignore
 server/node_modules
+server/data
