@@ -6,7 +6,10 @@ Punkt wird es schneller und enger.
 
 ## Spielen
 
-`index.html` im Browser öffnen. Es wird nichts installiert, nur eine
+**▶ Direkt im Browser spielen (auch am Handy):
+https://claude.ai/artifact/Va56vfzhAHnEfBqZS8DJ4E**
+
+Oder lokal: `index.html` herunterladen und im Browser öffnen. Es wird nichts installiert, nur eine
 Internetverbindung ist nötig, weil die 3D-Bibliothek
 [three.js](https://threejs.org) (r128) von cdnjs geladen wird.
 
