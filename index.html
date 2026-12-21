@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#e2674a">
+<title>Himmelshüpfer 3D</title>
+<meta name="claude:search" content="Ein 3D-Arcade-Spiel im Browser: Man steuert einen kleinen blauen Vogel, der mit jedem Klick oder Tastendruck nach oben flattert, und lenkt ihn seitlich durch Öffnungen in heranrückenden Sandsteinmauern. Abendhimmel, Low-Poly-Bäume und Wolken, Punktestand und Bestwert. Ein Ein-Knopf-Geschicklichkeitsspiel im Stil der Tap-to-flap-Spiele, hier in drei Dimensionen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbe3c8,#1a1430);--ink:light-dark(#2b1a12,#fbeee0);--acc:#e2674a;--sea:#1fa3c7}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;height:100dvh;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Baloo 2",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:calc(10px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) 10px calc(18px + env(safe-area-inset-left));background:var(--acc);color:#fff8ef}
+h1{margin:0;font-size:clamp(24px,4vw,34px);line-height:1.05;font-weight:800}
+header p{margin:0;font-size:15px;opacity:.92}
+#stage{position:relative;flex:1;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+@media(max-width:600px),(max-height:500px){header p{display:none}header{padding-block:calc(6px + env(safe-area-inset-top)) 6px}h1{font-size:22px}.card{padding:18px 20px}.card h2{font-size:26px}}
+#hint{position:absolute;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(43,26,18,.72);color:#fff8ef;border-radius:999px;padding:6px 16px;font-weight:700;font-size:15px;white-space:nowrap;pointer-events:none;transition:opacity .6s}
+#hint.gone{opacity:0}
+.touch .desk,.mouse .tch{display:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:absolute;inset:14px 0 auto;text-align:center;pointer-events:none;color:#fff;font-weight:800;font-size:clamp(44px,9vw,72px);line-height:1;text-shadow:0 3px 0 #7a3424,0 6px 14px rgba(0,0,0,.25)}
+#best{position:absolute;top:14px;right:calc(16px + env(safe-area-inset-right));color:#fff;font-weight:700;font-size:16px;text-shadow:0 2px 0 #7a3424;pointer-events:none}
+#panel{position:absolute;inset:0;display:grid;place-items:center;padding:16px;pointer-events:none}
+.card{pointer-events:auto;background:#fff8ef;color:#2b1a12;border-radius:22px;padding:22px 26px;max-width:380px;width:100%;text-align:center;box-shadow:0 8px 0 #c4502f,0 20px 40px rgba(0,0,0,.25)}
+.card h2{margin:0 0 6px;font-size:32px;line-height:1.05;color:var(--acc)}
+.card p{margin:4px 0;font-size:16px}
+.card .big{font-size:44px;font-weight:800;line-height:1.1;color:#2b1a12}
+.keys{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px;text-align:left;margin:12px 0 4px;font-size:15px}
+kbd{justify-self:start;font:700 13px "Baloo 2",sans-serif;background:#2b1a12;color:#fff8ef;border-radius:6px;padding:1px 7px;white-space:nowrap}
+button{font:800 20px "Baloo 2",sans-serif;border:0;border-radius:14px;background:var(--sea);color:#fff;padding:10px 28px;min-height:48px;margin-top:12px;cursor:pointer;box-shadow:0 5px 0 #11708a}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #11708a}
+button:focus-visible{outline:3px solid #2b1a12;outline-offset:3px}
+.hide{display:none!important}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-weight:700;background:#f2a46f}
+</style>
+</head>
+<body>
+<header>
+  <h1>Himmelshüpfer 3D</h1>
+  <p>Flattern, lenken, durch die Mauerlücken fliegen.</p>
+</header>
+<div id="stage">
+  <div id="load">Lade 3D-Engine …</div>
+  <div id="hud" class="hide">0</div>
+  <div id="best">Bestwert: 0</div>
+  <div id="hint" class="gone">Tippen = flattern · wischen = lenken</div>
+  <div id="panel">
+    <div class="card" id="startCard">
+      <h2>Bereit zum Abheben?</h2>
+      <p>Steuere den kleinen Vogel durch die Lücken in den Mauern. Jede Mauer bringt einen Punkt – und das Tempo steigt.</p>
+      <div class="keys">
+        <kbd class="tch">Irgendwo tippen</kbd><span class="tch">flattern</span>
+        <kbd class="tch">Finger seitlich wischen</kbd><span class="tch">lenken (geht überall, auch mit zweitem Finger)</span>
+        <kbd class="desk">Leertaste / Klick</kbd><span class="desk">flattern</span>
+        <kbd class="desk">Maus bewegen / ← → / A D</kbd><span class="desk">seitlich lenken</span>
+      </div>
+      <button id="go">Los geht's</button>
+    </div>
+    <div class="card hide" id="overCard">
+      <h2>Autsch!</h2>
+      <p>Punkte</p>
+      <div class="big" id="final">0</div>
+      <p id="rec">Bestwert: 0</p>
+      <button id="again">Nochmal</button>
+    </div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const stage = $('stage'), hud = $('hud'), bestEl = $('best');
+
+let best = 0;
+try { best = +localStorage.getItem('hh3d-best') || 0; } catch (e) {}
+const hot = window.claude?.hot;
+if (hot?.data?.best) best = Math.max(best, hot.data.best);
+hot?.snapshot?.(() => ({ best }));
+const isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+document.documentElement.classList.add(isTouch ? 'touch' : 'mouse');
+const showBest = () => bestEl.textContent = 'Bestwert: ' + best;
+showBest();
+
+if (!window.THREE) { $('load').textContent = '3D-Engine konnte nicht geladen werden.'; throw new Error('no three'); }
+$('load').remove();
+
+// ---------- Renderer & Szene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const HORIZON = new THREE.Color('#ffc58f');
+scene.fog = new THREE.Fog(HORIZON, 40, 130);
+
+const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 400);
+
+// Himmel mit Farbverlauf
+const skyGeo = new THREE.SphereGeometry(300, 32, 16);
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { top: { value: new THREE.Color('#3f6fd1') }, mid: { value: new THREE.Color('#f59a7a') }, bot: { value: HORIZON } },
+  vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 top,mid,bot; varying vec3 p; void main(){ float h=p.y; vec3 c = h>0.12 ? mix(mid,top,smoothstep(0.12,0.6,h)) : mix(bot,mid,smoothstep(-0.05,0.12,h)); gl_FragColor=vec4(c,1.0); }'
+});
+scene.add(new THREE.Mesh(skyGeo, skyMat));
+
+// Sonne
+const sun = new THREE.Mesh(new THREE.CircleGeometry(14, 40), new THREE.MeshBasicMaterial({ color: '#fff1c4', fog: false }));
+sun.position.set(-40, 28, -250);
+scene.add(sun);
+
+scene.add(new THREE.HemisphereLight('#ffe7cf', '#6b8f4e', 0.75));
+const dir = new THREE.DirectionalLight('#fff0dc', 0.9);
+dir.position.set(-12, 25, 10);
+dir.castShadow = true;
+dir.shadow.mapSize.set(1024, 1024);
+Object.assign(dir.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 80 });
+scene.add(dir, dir.target);
+
+// Boden
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ color: '#86b85a' }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+// Weg unter der Flugbahn
+const path = new THREE.Mesh(new THREE.PlaneGeometry(14, 400), new THREE.MeshLambertMaterial({ color: '#c99b67' }));
+path.rotation.x = -Math.PI / 2; path.position.y = 0.01; path.receiveShadow = true;
+scene.add(path);
+
+// ---------- Deko: Bäume, Felsen, Wolken ----------
+const trunkMat = new THREE.MeshLambertMaterial({ color: '#8a5a3b' });
+const leafMats = ['#4f9a4a', '#3d8443', '#6fae4f'].map(c => new THREE.MeshLambertMaterial({ color: c, flatShading: true }));
+const rockMat = new THREE.MeshLambertMaterial({ color: '#b9a48f', flatShading: true });
+const deco = [];
+const rnd = (a, b) => a + Math.random() * (b - a);
+function makeTree() {
+  const g = new THREE.Group();
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 1.6, 6), trunkMat);
+  t.position.y = 0.8; g.add(t);
+  const m = leafMats[(Math.random() * 3) | 0];
+  for (let i = 0; i < 3; i++) {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(1.6 - i * 0.4, 1.8, 7), m);
+    c.position.y = 2 + i * 0.9; c.castShadow = true; g.add(c);
+  }
+  return g;
+}
+function makeRock() {
+  const r = new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(0.5, 1.3), 0), rockMat);
+  r.castShadow = true; r.position.y = 0.3;
+  return r;
+}
+function placeDeco(o, z) {
+  const side = Math.random() < 0.5 ? -1 : 1;
+  o.position.x = side * rnd(9, 40);
+  o.position.z = z;
+  o.rotation.y = rnd(0, 6.28);
+  const s = rnd(0.8, 1.8); o.scale.set(s, s, s);
+}
+for (let i = 0; i < 70; i++) {
+  const o = Math.random() < 0.75 ? makeTree() : makeRock();
+  placeDeco(o, rnd(-160, 20)); scene.add(o); deco.push(o);
+}
+const cloudMat = new THREE.MeshLambertMaterial({ color: '#fff6ee', flatShading: true, emissive: '#5a3a3a', emissiveIntensity: 0.15 });
+const clouds = [];
+function placeCloud(c, z) { c.position.set(rnd(-60, 60), rnd(18, 34), z); }
+for (let i = 0; i < 14; i++) {
+  const c = new THREE.Group();
+  const n = 3 + (Math.random() * 3 | 0);
+  for (let j = 0; j < n; j++) {
+    const s = new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(1.8, 3.2), 0), cloudMat);
+    s.position.set(j * 2.4 - n, rnd(-0.5, 0.8), rnd(-1, 1)); c.add(s);
+  }
+  placeCloud(c, rnd(-220, 0)); scene.add(c); clouds.push(c);
+}
+
+// ---------- Vogel ----------
+const bird = new THREE.Group();
+const bodyMat = new THREE.MeshLambertMaterial({ color: '#1fa3c7', flatShading: true });
+const body = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 1), bodyMat);
+body.scale.set(1, 0.92, 1.1); body.castShadow = true; bird.add(body);
+const belly = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45, 1), new THREE.MeshLambertMaterial({ color: '#fff3d6', flatShading: true }));
+belly.position.set(0, -0.15, -0.22); bird.add(belly);
+const beak = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.45, 5), new THREE.MeshLambertMaterial({ color: '#ff8a3d', flatShading: true }));
+beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0.02, -0.72); bird.add(beak);
+const eyeW = new THREE.MeshBasicMaterial({ color: '#ffffff' }), eyeB = new THREE.MeshBasicMaterial({ color: '#1b1b1b' });
+for (const s of [-1, 1]) {
+  const e = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), eyeW); e.position.set(s * 0.3, 0.22, -0.43); bird.add(e);
+  const p = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), eyeB); p.position.set(s * 0.33, 0.24, -0.56); bird.add(p);
+}
+const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 5), bodyMat);
+tuft.position.set(0, 0.6, -0.05); tuft.rotation.x = -0.4; bird.add(tuft);
+const tail = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.5, 4), new THREE.MeshLambertMaterial({ color: '#137a96', flatShading: true }));
+tail.rotation.x = Math.PI / 2 - 0.3; tail.position.set(0, 0.1, 0.7); bird.add(tail);
+const wingMat = new THREE.MeshLambertMaterial({ color: '#137a96', flatShading: true, side: THREE.DoubleSide });
+const wings = [-1, 1].map(s => {
+  const pivot = new THREE.Group(); pivot.position.set(s * 0.5, 0.05, 0.05);
+  const w = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.08, 0.5), wingMat);
+  w.position.x = s * 0.35; w.castShadow = true; pivot.add(w); bird.add(pivot); pivot.userData.s = s;
+  return pivot;
+});
+scene.add(bird);
+// Schatten-Fleck unter dem Vogel
+const blob = new THREE.Mesh(new THREE.CircleGeometry(0.6, 20), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.2 }));
+blob.rotation.x = -Math.PI / 2; blob.position.y = 0.02; scene.add(blob);
+
+// ---------- Mauern ----------
+const W = 14, H = 14, THICK = 1.4, R = 0.55;
+const wallMat = new THREE.MeshLambertMaterial({ color: '#d9775b', flatShading: true });
+const capMat = new THREE.MeshLambertMaterial({ color: '#b85a40' });
+const frameMat = new THREE.MeshBasicMaterial({ color: '#fff1a8' });
+const unit = new THREE.BoxGeometry(1, 1, 1);
+const walls = [];
+function newWall() {
+  const g = new THREE.Group();
+  const parts = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(unit, wallMat); m.castShadow = m.receiveShadow = true; g.add(m); return m; });
+  const frame = [0, 1, 2, 3].map(() => { const m = new THREE.Mesh(unit, frameMat); g.add(m); return m; });
+  const cap = new THREE.Mesh(unit, capMat); cap.scale.set(W + 0.6, 0.5, THICK + 0.4); cap.position.y = H + 0.25; g.add(cap);
+  scene.add(g);
+  return { g, parts, frame, hx: 0, hy: 0, s: 4, scored: false };
+}
+function box(m, x0, x1, y0, y1, z = THICK) {
+  m.visible = x1 - x0 > 0.01 && y1 - y0 > 0.01;
+  m.scale.set(Math.max(x1 - x0, 0.01), Math.max(y1 - y0, 0.01), z);
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0);
+}
+function setupWall(w, z, score) {
+  const s = Math.max(3.1, 4.8 - score * 0.07);
+  const reach = Math.min(1, 0.35 + score * 0.04);
+  w.s = s;
+  w.hx = rnd(-1, 1) * (W / 2 - s / 2 - 0.6) * reach;
+  w.hy = rnd(Math.max(2.4, s / 2 + 0.8), H - s / 2 - 1.2);
+  w.scored = false;
+  w.g.position.z = z;
+  const L = -W / 2, Rt = W / 2, a = w.hx - s / 2, b = w.hx + s / 2, c = w.hy - s / 2, d = w.hy + s / 2;
+  box(w.parts[0], L, Rt, 0, c);
+  box(w.parts[1], L, Rt, d, H);
+  box(w.parts[2], L, a, c, d);
+  box(w.parts[3], b, Rt, c, d);
+  const f = 0.18, fz = THICK + 0.1;
+  box(w.frame[0], a - f, b + f, c - f, c, fz);
+  box(w.frame[1], a - f, b + f, d, d + f, fz);
+  box(w.frame[2], a - f, a, c, d, fz);
+  box(w.frame[3], b, b + f, c, d, fz);
+}
+const GAP = 24, FIRST = -55;
+for (let i = 0; i < 6; i++) walls.push(newWall());
+
+// ---------- Funken ----------
+const sparkGeo = new THREE.OctahedronGeometry(0.15, 0);
+const sparkMat = new THREE.MeshBasicMaterial({ color: '#fff1a8' });
+const sparks = [];
+function burst(x, y, z, n = 18, col) {
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(sparkGeo, col || sparkMat);
+    m.position.set(x, y, z);
+    m.userData.v = new THREE.Vector3(rnd(-6, 6), rnd(-2, 8), rnd(-4, 4));
+    m.userData.life = rnd(0.5, 0.9);
+    scene.add(m); sparks.push(m);
+  }
+}
+const featherMat = new THREE.MeshBasicMaterial({ color: '#1fa3c7' });
+
+// ---------- Ton ----------
+let ac = null;
+function tone(f0, f1, dur, type = 'square', vol = 0.06) {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur);
+}
+function initAudio() {
+  try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); } catch (e) {}
+}
+
+// ---------- Spielzustand ----------
+let state = 'ready', score = 0, speed = 14, t = 0, overT = 0;
+const p = { x: 0, y: 6, vy: 0, vx: 0, xT: 0 };
+const keys = { l: false, r: false };
+
+function reset() {
+  score = 0; speed = 14;
+  Object.assign(p, { x: 0, y: 6, vy: 0, vx: 0, xT: 0 });
+  walls.forEach((w, i) => setupWall(w, FIRST - i * GAP, i));
+  sparks.forEach(s => scene.remove(s)); sparks.length = 0;
+  bird.visible = true;
+  hud.textContent = '0';
+}
+reset();
+
+function start() {
+  initAudio();
+  reset();
+  state = 'play';
+  $('startCard').classList.add('hide'); $('overCard').classList.add('hide');
+  hud.classList.remove('hide');
+  if (isTouch && score === 0 && !start.shown) { start.shown = true; const h = $('hint'); h.classList.remove('gone'); setTimeout(() => h.classList.add('gone'), 3500); }
+  flap();
+}
+function flap() {
+  if (state !== 'play') return;
+  p.vy = 9.2;
+  tone(520, 880, 0.12, 'triangle', 0.08);
+}
+function die() {
+  if (state !== 'play') return;
+  state = 'over'; overT = 0;
+  tone(300, 60, 0.5, 'sawtooth', 0.08);
+  burst(p.x, p.y, 0, 26, featherMat);
+  if (score > best) { best = score; try { localStorage.setItem('hh3d-best', best); } catch (e) {} showBest(); }
+  $('final').textContent = score;
+  $('rec').textContent = score >= best && score > 0 ? 'Neuer Bestwert!' : 'Bestwert: ' + best;
+  setTimeout(() => { if (state === 'over') { $('overCard').classList.remove('hide'); $('again').focus(); } }, 700);
+}
+
+// ---------- Eingabe ----------
+$('go').addEventListener('click', e => { e.stopPropagation(); start(); });
+$('again').addEventListener('click', e => { e.stopPropagation(); start(); });
+function action() {
+  if (state === 'play') flap();
+  else if (state === 'ready') start();
+  else if (state === 'over' && overT > 0.7) start();
+}
+addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+    if (document.activeElement?.tagName === 'BUTTON' && state !== 'play') return;
+    e.preventDefault(); if (!e.repeat) action();
+  }
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') { keys.l = true; e.preventDefault(); }
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') { keys.r = true; e.preventDefault(); }
+});
+addEventListener('keyup', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.l = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.r = false;
+});
+const XMAX = W / 2 - R - 0.2;
+function steerFrom(clientX) {
+  const r = stage.getBoundingClientRect();
+  const u = (clientX - r.left) / r.width - 0.5;
+  p.xT = Math.max(-XMAX, Math.min(XMAX, u * 2.2 * XMAX));
+}
+// Touch: jeder Finger, der aufsetzt, lässt flattern; Wischen nach links/rechts
+// verschiebt den Vogel relativ (wie ein Trackpad) – egal wo auf dem Bildschirm.
+const touches = new Map();
+const TOUCH_SENS = 1.7; // eine volle Bildschirmbreite wischen = 1,7 × Flugbreite
+stage.addEventListener('pointerdown', e => {
+  if (e.target.closest('.card')) return;
+  e.preventDefault();
+  if (e.pointerType !== 'mouse') {
+    touches.set(e.pointerId, e.clientX);
+    try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+  action();
+});
+stage.addEventListener('pointermove', e => {
+  if (state !== 'play') return;
+  if (e.pointerType === 'mouse') { steerFrom(e.clientX); return; }
+  if (!touches.has(e.pointerId)) return;
+  const dx = e.clientX - touches.get(e.pointerId);
+  touches.set(e.pointerId, e.clientX);
+  p.xT = Math.max(-XMAX, Math.min(XMAX, p.xT + dx / stage.clientWidth * TOUCH_SENS * 2 * XMAX));
+});
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
+  stage.addEventListener(ev, e => touches.delete(e.pointerId));
+stage.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+document.addEventListener('gesturestart', e => e.preventDefault());
+
+// ---------- Größe ----------
+let camDist = 9.5;
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  const a = w / h;
+  camera.fov = a < 0.8 ? 70 : 62;
+  camDist = a < 1 ? 9.5 + (1 - a) * 15 : 9.5;
+  camera.updateProjectionMatrix();
+}
+const ro = new ResizeObserver(resize); ro.observe(stage); resize();
+
+// ---------- Schleife ----------
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const camPos = new THREE.Vector3(0, 8, 10), look = new THREE.Vector3();
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min((now - last) / 1000, 1 / 30); last = now; t += dt;
+
+  let move = 0;
+  if (state === 'ready') {
+    p.y = 6 + Math.sin(t * 2.5) * 0.5; p.vy = Math.cos(t * 2.5) * 1.2;
+    move = 6;
+  } else if (state === 'play') {
+    p.vy -= 27 * dt;
+    p.y += p.vy * dt;
+    if (keys.l) p.xT -= 11 * dt;
+    if (keys.r) p.xT += 11 * dt;
+    p.xT = Math.max(-XMAX, Math.min(XMAX, p.xT));
+    const nx = p.x + (p.xT - p.x) * Math.min(1, dt * 11);
+    p.vx = (nx - p.x) / dt; p.x = nx;
+    if (p.y > H - R) { p.y = H - R; p.vy = Math.min(p.vy, 0); }
+    if (p.y < R) { p.y = R; die(); }
+    move = speed;
+  } else {
+    overT += dt;
+    if (p.y > R) { p.vy -= 27 * dt; p.y = Math.max(R, p.y + p.vy * dt); }
+  }
+
+  // Welt bewegen
+  const dz = move * dt;
+  let farZ = Math.min(...walls.map(w => w.g.position.z));
+  for (const w of walls) {
+    if (state !== 'over') w.g.position.z += dz;
+    const z = w.g.position.z;
+    if (state === 'play') {
+      if (Math.abs(z) < THICK / 2 + R) {
+        const inX = Math.abs(p.x - w.hx) < w.s / 2 - R * 0.75;
+        const inY = Math.abs(p.y - w.hy) < w.s / 2 - R * 0.75;
+        if (!(inX && inY)) die();
+      }
+      if (!w.scored && z > THICK / 2 + R) {
+        w.scored = true; score++; hud.textContent = score;
+        speed = Math.min(26, 14 + score * 0.35);
+        tone(880, 1320, 0.15, 'square', 0.05);
+        burst(w.hx, w.hy, z, 14);
+      }
+    }
+    if (z > 14) { setupWall(w, farZ - GAP, score + 5); farZ = w.g.position.z; }
+  }
+  if (state !== 'over') {
+    for (const o of deco) { o.position.z += dz; if (o.position.z > 25) placeDeco(o, rnd(-170, -150)); }
+    for (const c of clouds) { c.position.z += dz * 0.35; if (c.position.z > 20) placeCloud(c, -230); }
+  }
+
+  // Funken
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const s = sparks[i], u = s.userData;
+    u.life -= dt; u.v.y -= 14 * dt;
+    s.position.addScaledVector(u.v, dt); s.rotation.x += dt * 8; s.rotation.y += dt * 6;
+    if (state !== 'over') s.position.z += dz;
+    if (u.life <= 0) { scene.remove(s); sparks.splice(i, 1); }
+  }
+
+  // Vogel
+  bird.position.set(p.x, p.y, 0);
+  bird.rotation.x = THREE.MathUtils.clamp(p.vy * 0.06, -0.9, 0.5);
+  bird.rotation.z = THREE.MathUtils.clamp(-p.vx * 0.05, -0.6, 0.6);
+  if (state === 'over' && p.y <= R + 0.01) bird.rotation.z = 1.4;
+  const flapRate = state === 'over' ? 0 : (p.vy > 2 ? 28 : 12);
+  const wa = Math.sin(t * flapRate) * (p.vy > 2 ? 0.9 : 0.45);
+  wings.forEach(w => w.rotation.z = w.userData.s * wa);
+  blob.position.set(p.x, 0.03, 0);
+  const sc = Math.max(0.3, 1.2 - p.y / H);
+  blob.scale.set(sc, sc, sc);
+
+  // Kamera folgt
+  const shake = state === 'over' && overT < 0.3 && !reduce ? (0.3 - overT) * 1.2 : 0;
+  const tx = p.x * 0.55, ty = 3.5 + p.y * 0.55;
+  camPos.lerp(new THREE.Vector3(tx, ty, camDist), Math.min(1, dt * 4));
+  camera.position.set(camPos.x + rnd(-shake, shake), camPos.y + rnd(-shake, shake), camPos.z);
+  look.set(p.x * 0.7, p.y * 0.8 + 0.8, -12);
+  camera.lookAt(look);
+  dir.position.set(p.x - 12, 25, 10); dir.target.position.set(p.x, 0, -8);
+
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
